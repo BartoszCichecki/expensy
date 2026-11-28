@@ -5,7 +5,8 @@ import { setCurrency } from './format.js';
 
 export const state = {
   version: '',      // app version, e.g. "1.0"
-  user: null,       // the logged-in user { id, username, displayName, isAdmin }
+  user: null,       // the logged-in user { id, username, displayName, isAdmin } — or, during "view as", the viewed one
+  viewedBy: null,   // during "view as": the admin who is looking (everything is read-only then)
   users: [],        // all accounts — loaded only for the admin (Settings → Users)
   settings: { currency: 'EUR', currencies: [], geocoding: false },
   categories: [],   // shared by everyone, including archived ones

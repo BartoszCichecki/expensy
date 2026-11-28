@@ -20,11 +20,23 @@ public static partial class UserEndpoints
         // ----- session (public) -----
 
         // Tells the app whether to show the setup screen, the login screen or the app itself.
-        app.MapGet("/api/session", (Auth auth, HttpContext ctx) => new
+        app.MapGet("/api/session", (Auth auth, HttpContext ctx) =>
         {
-            setupRequired = auth.SetupRequired(),
-            user = auth.Resolve(ctx),
-            version = AppVersion.Current,
+            var user = auth.Resolve(ctx);
+            return new
+            {
+                setupRequired = auth.SetupRequired(),
+                user,
+                viewedBy = Auth.RealUser(ctx), // the admin, while they view the app as this user
+                version = AppVersion.Current,
+            };
+        });
+
+        // Back from "view as" to the admin's own data. Not admin-only: during "view as" the current user is the viewed one.
+        app.MapPost("/api/view-as/stop", (Auth auth, HttpContext ctx) =>
+        {
+            if (Auth.RealUser(ctx) is { } admin) auth.StopViewing(ctx, admin);
+            return Results.NoContent();
         });
 
         // Creates the admin account; only works while there are no users at all.
@@ -130,6 +142,17 @@ public static partial class UserEndpoints
         });
 
         // Deactivated users can't log in; their data stays and they can be activated again.
+        // "View as": the admin sees the app exactly as this user does, read-only, until /api/view-as/stop.
+        users.MapPost("/{id:long}/view-as", (long id, Database db, Auth auth, HttpContext ctx) =>
+        {
+            using var c = db.Open();
+            if (Get(c, id) is not { } user) return Results.NotFound();
+            if (user.IsAdmin) // the admin's own account included
+                return ApiErrors.BadRequest("view_as_admin", "You can only view the app as a regular user.");
+            auth.StartViewing(ctx, ctx.CurrentUser(), user);
+            return Results.NoContent();
+        });
+
         users.MapPost("/{id:long}/deactivate", (long id, Database db, Auth auth, HttpContext ctx) =>
         {
             if (id == ctx.CurrentUser().Id)
@@ -145,6 +168,30 @@ public static partial class UserEndpoints
             using var c = db.Open();
             c.Execute("UPDATE users SET active = 1 WHERE id = @id", new { id });
             return Get(c, id) is { } user ? Results.Ok(user) : Results.NotFound();
+        });
+
+        // Deleting is for good: the account and all its data (expenses, archive, photos). Like categories, it takes
+        // two steps — only a deactivated account can be deleted.
+        users.MapDelete("/{id:long}", (long id, Database db, PhotoStore photos) =>
+        {
+            using var c = db.Open();
+            if (Get(c, id) is not { } user) return Results.NotFound();
+            if (user.IsAdmin) return ApiErrors.BadRequest("cannot_delete_admin", "The admin account can't be deleted.");
+            if (user.Active)
+                return ApiErrors.BadRequest("user_not_deactivated", "Deactivate the account before deleting it.");
+
+            var photoNames = c.Query<string>("SELECT photo FROM expenses WHERE user_id = @id AND photo IS NOT NULL", new { id }).ToList();
+            using (var tx = c.BeginTransaction())
+            {
+                c.Execute("UPDATE sessions SET viewing_user_id = NULL WHERE viewing_user_id = @id", new { id }, tx); // the admin viewing as them
+                c.Execute("DELETE FROM sessions WHERE user_id = @id", new { id }, tx);
+                c.Execute("DELETE FROM expenses WHERE user_id = @id", new { id }, tx); // their category links go with them
+                c.Execute("DELETE FROM settlements WHERE user_id = @id", new { id }, tx);
+                c.Execute("DELETE FROM users WHERE id = @id", new { id }, tx);
+                tx.Commit();
+            }
+            foreach (var name in photoNames) photos.Delete(name); // only once the data is gone for sure
+            return Results.NoContent();
         });
     }
 

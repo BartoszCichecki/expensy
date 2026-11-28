@@ -124,6 +124,20 @@ body:has(.fab:not([hidden])) .view { padding-bottom: calc(var(--tabs-h) + var(--
 .fab:active { transform: translateX(-50%) scale(.98); }
 @media (prefers-reduced-motion: no-preference) { .fab, .key { transition: transform var(--motion-out) var(--ease-out); } }
 
+/* ========== "View as" (the admin sees another user's app, read-only — app.js) ========== */
+.view-as-banner {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px;
+  padding: calc(var(--safe-t) + 8px) 16px 8px; background: var(--accent); color: var(--accent-text);
+  font-size: 14px; font-weight: 600; text-align: center;
+}
+.view-as-banner svg { width: 18px; height: 18px; flex: none; }
+.view-as-banner .link-btn { color: inherit; text-decoration: underline; padding: 0; }
+body.view-as .view { padding-top: 16px; } /* the banner already keeps clear of the notch */
+/* Nothing can be changed (the server refuses it too), so the buttons for it are gone. */
+body.view-as :is(#fab, .nav-add, [data-settle], [data-edit], [data-delete], [data-rename], [data-reopen],
+                 [data-display-name], [data-change-password], [data-logout], [data-logout-others]) { display: none !important; }
+
 /* ========== Navigation: sidebar (wide screens) ========== */
 @media (min-width: 900px) {
   body:has(.tabs:not([hidden])) { padding-left: var(--sidebar-w); }
@@ -187,6 +201,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; padding
 .btn:disabled { opacity: .5; cursor: default; }
 
 .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; display: inline-grid; place-items: center; color: var(--muted); }
+.icon-btn.danger { color: var(--danger); }
 .icon-btn:hover:not(:disabled) { background: var(--surface-2); }
 .icon-btn:disabled { opacity: .3; cursor: default; }
 

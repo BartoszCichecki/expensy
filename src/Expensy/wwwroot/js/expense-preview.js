@@ -48,7 +48,7 @@ export function openExpense(expense, onChange) {
     el.querySelector('[data-delete]').onclick = () => deleteExpense(e, onChange);
 
     // An older expense without a place name (saved before the lookup finished, or before geocoding was on).
-    if (hasLocation && !e.place && state.settings.geocoding) fillInPlace(el, e, onChange);
+    if (hasLocation && !e.place && state.settings.geocoding && !state.viewedBy) fillInPlace(el, e, onChange);
   });
 }
 

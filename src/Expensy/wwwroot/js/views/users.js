@@ -1,4 +1,5 @@
-// Settings → Users (admin only): add users, reset passwords, deactivate / activate.
+// Settings → Users (admin only): add users, view the app as one of them, reset passwords, deactivate / activate,
+// and delete a deactivated account.
 import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { html } from '../html.js';
@@ -30,10 +31,13 @@ function userRow(u) {
       </span>
       ${!isMe && html`
         <span class="tools">
+          ${!u.isAdmin && html`<button class="icon-btn" type="button" data-view-as title="${t('users.viewAs')}" aria-label="${t('users.viewAs')}">${icons.eye}</button>`}
           ${u.active ? html`
             <button class="icon-btn" type="button" data-reset-password title="${t('users.resetPassword')}" aria-label="${t('users.resetPassword')}">${icons.key}</button>
             <button class="icon-btn" type="button" data-deactivate title="${t('users.deactivate')}" aria-label="${t('users.deactivate')}">${icons.userOff}</button>`
-          : html`<button class="link-btn" type="button" data-activate>${t('users.activate')}</button>`}
+          : html`
+            <button class="icon-btn" type="button" data-activate title="${t('users.activate')}" aria-label="${t('users.activate')}">${icons.userCheck}</button>
+            <button class="icon-btn danger" type="button" data-delete-user title="${t('users.delete')}" aria-label="${t('users.delete')}">${icons.trash}</button>`}
         </span>`}
     </div>`;
 }
@@ -44,10 +48,21 @@ const userOf = (element) => state.users.find((u) => u.id === Number(element.clos
 /** Handles clicks inside the section; returns true if the click was ours. */
 export const onUsersClick = (target, rerender) => handleClick(target, {
   '[data-add-user]': () => addUser(rerender),
+  '[data-view-as]': (b) => viewAs(userOf(b)),
   '[data-reset-password]': (b) => resetPassword(userOf(b)),
   '[data-deactivate]': (b) => deactivate(userOf(b), rerender),
   '[data-activate]': (b) => activate(userOf(b), rerender),
+  '[data-delete-user]': (b) => remove(userOf(b), rerender),
 });
+
+/** Shows the app as this user sees it (read-only), from their expense list; a banner leads back. */
+async function viewAs(user) {
+  try {
+    await api.viewAs(user.id);
+    location.hash = '#/';
+    location.reload(); // start clean: nothing of the admin's own screens stays in memory
+  } catch (err) { toastError(err); }
+}
 
 function addUser(rerender) {
   formSheet({
@@ -103,6 +118,22 @@ async function activate(user, rerender) {
   try {
     await api.activateUser(user.id);
     toast(t('users.activated'));
+    rerender();
+  } catch (err) { toastError(err); }
+}
+
+/** Deletes a deactivated account with all its expenses, archive and photos. */
+async function remove(user, rerender) {
+  const confirmed = await confirmSheet({
+    title: t('users.deleteTitle', { name: displayName(user) }),
+    message: t('users.deleteMessage'),
+    confirmLabel: t('users.delete'),
+    danger: true,
+  });
+  if (!confirmed) return;
+  try {
+    await api.deleteUser(user.id);
+    toast(t('users.deleted'));
     rerender();
   } catch (err) { toastError(err); }
 }

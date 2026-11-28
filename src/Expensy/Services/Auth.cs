@@ -1,3 +1,4 @@
+using System.Data;
 using System.Security.Cryptography;
 using System.Text;
 using Dapper;
@@ -9,12 +10,16 @@ namespace Expensy.Services;
 /// User sessions. Logging in creates a long-lived cookie (one year) so the home-screen app stays signed in.
 /// Only a SHA-256 hash of the session token is stored in the database.
 /// The middleware in Program.cs resolves the user once per request; endpoints read it with ctx.CurrentUser().
+///
+/// "View as": the admin can switch their own session to show another user's data. Every endpoint then simply
+/// gets that user from ctx.CurrentUser(), while the API guard (Web/Security.cs) lets no change through.
 /// </summary>
-public sealed class Auth(Database db)
+public sealed class Auth(Database db, ILogger<Auth> logger)
 {
     public const string CookieName = "expensy_session";
     private static readonly TimeSpan SessionLifetime = TimeSpan.FromDays(365);
     private const string UserItemKey = "expensy.user";
+    private const string RealUserItemKey = "expensy.realUser";
 
     /// <summary>True until the first (admin) account has been created on the setup screen.</summary>
     public bool SetupRequired()
@@ -33,22 +38,62 @@ public sealed class Auth(Database db)
         return ok ? user : null;
     }
 
-    /// <summary>Looks up the user for the request's session cookie (null if not logged in) and caches it on the context.</summary>
+    /// <summary>
+    /// Looks up the user for the request's session cookie (null if not logged in) and caches it on the context.
+    /// While the admin is viewing as someone, that's the viewed user; the admin is then <see cref="RealUser"/>.
+    /// </summary>
     public User? Resolve(HttpContext ctx)
     {
         if (ctx.Request.Cookies[CookieName] is not { Length: > 0 } token) return null;
 
         using var c = db.Open();
-        var user = c.QuerySingleOrDefault<User>(
+        var session = c.QuerySingleOrDefault<(long UserId, long? ViewingUserId)>(
             """
-            SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+            SELECT s.user_id, s.viewing_user_id FROM sessions s JOIN users u ON u.id = s.user_id
             WHERE s.token = @hash AND s.expires_at > @now AND u.active = 1
             """, new { hash = Hash(token), now = Time.Now() });
-        if (user is not null) ctx.Items[UserItemKey] = user;
+        if (session.UserId == 0) return null;
+        var user = GetUser(c, session.UserId)!;
+
+        // Checked on every request, not only when it's switched on: only an admin's session can view as someone
+        // else, and only as a regular user.
+        if (session.ViewingUserId is { } viewedId && user.IsAdmin && GetUser(c, viewedId) is { IsAdmin: false } viewed)
+        {
+            ctx.Items[RealUserItemKey] = user;
+            user = viewed;
+        }
+        ctx.Items[UserItemKey] = user;
         return user;
     }
 
     public static User? Current(HttpContext ctx) => ctx.Items[UserItemKey] as User;
+
+    /// <summary>The admin behind a "view as" session; null when the session is just the logged-in user's own.</summary>
+    public static User? RealUser(HttpContext ctx) => ctx.Items[RealUserItemKey] as User;
+
+    /// <summary>Switches the admin's current session to show <paramref name="user"/>'s data (read-only).</summary>
+    public void StartViewing(HttpContext ctx, User admin, User user)
+    {
+        SetViewing(ctx, user.Id);
+        logger.LogInformation("{Admin} is viewing the app as {User}", admin.Username, user.Username);
+    }
+
+    /// <summary>Back to the admin's own data.</summary>
+    public void StopViewing(HttpContext ctx, User admin)
+    {
+        SetViewing(ctx, null);
+        logger.LogInformation("{Admin} stopped viewing as another user", admin.Username);
+    }
+
+    private void SetViewing(HttpContext ctx, long? userId)
+    {
+        if (ctx.Request.Cookies[CookieName] is not { Length: > 0 } token) return;
+        using var c = db.Open();
+        c.Execute("UPDATE sessions SET viewing_user_id = @userId WHERE token = @hash", new { userId, hash = Hash(token) });
+    }
+
+    private static User? GetUser(IDbConnection c, long id) =>
+        c.QuerySingleOrDefault<User>("SELECT * FROM users WHERE id = @id", new { id });
 
     public void SignIn(HttpContext ctx, User user)
     {

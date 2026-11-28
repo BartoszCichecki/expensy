@@ -14,6 +14,9 @@ public static class Security
     /// <summary>API paths that work without being logged in.</summary>
     private static readonly string[] PublicApiPaths = ["/api/session", "/api/login", "/api/setup"];
 
+    /// <summary>The only changes allowed while the admin views as another user.</summary>
+    private static readonly string[] ViewAsAllowedPaths = ["/api/view-as/stop", "/api/logout"];
+
     private const string ContentSecurityPolicy =
         "default-src 'self'; " +
         "script-src 'self'; " +                      // only our own scripts — no inline JS
@@ -40,6 +43,8 @@ public static class Security
     ///     a custom header; another site (even a sibling subdomain) can't without a CORS preflight.
     ///  2. Login — everything except <see cref="PublicApiPaths"/> needs a session; the user is then available
     ///     to endpoints via <c>ctx.CurrentUser()</c>.
+    ///  3. "View as" is read-only — while the admin sees another user's data, nothing can be changed
+    ///     (except <see cref="ViewAsAllowedPaths"/>).
     /// </summary>
     public static IApplicationBuilder UseApiGuard(this IApplicationBuilder app) => app.Use(async (ctx, next) =>
     {
@@ -61,6 +66,12 @@ public static class Security
         if (!isPublic && ctx.RequestServices.GetRequiredService<Auth>().Resolve(ctx) is null)
         {
             ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        if (changesState && Auth.RealUser(ctx) is not null && !ViewAsAllowedPaths.Any(p => request.Path.StartsWithSegments(p)))
+        {
+            await ApiErrors.Forbidden("view_as_read_only", "Viewing as another user is read-only.").ExecuteAsync(ctx);
             return;
         }
 

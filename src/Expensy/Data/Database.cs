@@ -119,6 +119,11 @@ public sealed class Database
 
         INSERT INTO settings (key, value) VALUES ('currency', 'EUR');
         """,
+
+        // 2: the admin's "view as" — the session shows this user's data, read-only (see Auth.Resolve)
+        """
+        ALTER TABLE sessions ADD COLUMN viewing_user_id INTEGER REFERENCES users(id);
+        """,
     ];
 
     public void Migrate()

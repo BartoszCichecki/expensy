@@ -5,7 +5,8 @@
 import { api, setUnauthorizedHandler } from './api.js';
 import { t, translateDocument } from './i18n.js';
 import { html } from './html.js';
-import { state, loadSettings, loadCategories } from './state.js';
+import { icons } from './icons.js';
+import { state, loadSettings, loadCategories, displayName } from './state.js';
 import { closeSheet, toastError } from './ui.js';
 import { clearPhotoCache } from './photos.js';
 import { openExpenseForm } from './expense-form.js';
@@ -83,6 +84,7 @@ function showError(err) {
 }
 
 function addExpense() {
+  if (state.viewedBy) return; // "view as" is read-only (e.g. the home-screen shortcut #/add)
   openExpenseForm(null, () => {
     if ((location.hash || '#/') === '#/') route(); else location.hash = '#/'; // show the list with the new expense
   });
@@ -91,8 +93,10 @@ function addExpense() {
 // ---------- Login state ----------
 
 /** Logged in: load shared data and show the app. */
-async function start(user) {
+async function start(user, viewedBy = null) {
   state.user = user;
+  state.viewedBy = viewedBy;
+  showViewAsBanner();
   try {
     await Promise.all([loadSettings(), loadCategories()]);
   } catch (err) {
@@ -104,10 +108,34 @@ async function start(user) {
   route();
 }
 
+/**
+ * "View as": the admin sees the app as another user does. Read-only — the server refuses every change, and the
+ * buttons that would make one are hidden (body.view-as in app.css). The banner leads back to the admin's own data.
+ */
+function showViewAsBanner() {
+  const banner = document.getElementById('view-as-banner');
+  const viewing = !!state.viewedBy;
+  banner.hidden = !viewing;
+  document.body.classList.toggle('view-as', viewing);
+  if (!viewing) return;
+  banner.innerHTML = html`
+    ${icons.eye}<span>${t('viewAs.banner', { name: displayName(state.user) })}</span>
+    <button type="button" class="link-btn">${t('viewAs.back')}</button>`.s;
+  banner.querySelector('button').onclick = async () => {
+    try {
+      await api.stopViewAs();
+      await clearPhotoCache(); // the user's receipts shouldn't stay cached on the admin's device
+      location.hash = '#/settings';
+      location.reload();
+    } catch (err) { toastError(err); }
+  };
+}
+
 /** Not logged in (or the session ended): hide the app and show `screen` (login or setup). */
 function signedOut(screen) {
   closeSheet();
-  state.user = null;
+  state.user = state.viewedBy = null;
+  showViewAsBanner();
   shown = null;
   tabs.hidden = addButton.hidden = true;
   screen(view, start);
@@ -127,7 +155,7 @@ try {
   state.version = session.version;
   if (session.setupRequired) signedOut(showSetup);
   else if (!session.user) signedOut(showLogin);
-  else start(session.user);
+  else start(session.user, session.viewedBy);
 } catch (err) {
   view.innerHTML = html`<div class="empty"><div class="big">📡</div>${err.message}</div>`.s;
 }

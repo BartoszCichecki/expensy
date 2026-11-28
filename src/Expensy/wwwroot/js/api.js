@@ -73,6 +73,9 @@ export const api = {
   setup: (username, password) => post('/api/setup', { username, password }),
   login: (username, password) => post('/api/login', { username, password }),
   logout: () => post('/api/logout'),
+  /** The admin sees the app as this user (read-only) until stopViewAs(). */
+  viewAs: (userId) => post(`/api/users/${userId}/view-as`),
+  stopViewAs: () => post('/api/view-as/stop'),
   changePassword: (currentPassword, newPassword) => put('/api/me/password', { currentPassword, newPassword }),
   setDisplayName: (displayName) => put('/api/me/display-name', { displayName }),
   logoutOthers: () => post('/api/me/logout-others'),
@@ -83,6 +86,8 @@ export const api = {
   resetPassword: (id, password) => put(`/api/users/${id}/password`, { password }),
   deactivateUser: (id) => post(`/api/users/${id}/deactivate`),
   activateUser: (id) => post(`/api/users/${id}/activate`),
+  /** For good, with all their data; only a deactivated account. */
+  deleteUser: (id) => del(`/api/users/${id}`),
 
   // ----- settings & categories (shared) -----
   settings: () => get('/api/settings'),
