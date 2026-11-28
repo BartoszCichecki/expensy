@@ -94,7 +94,7 @@ export function openExpenseForm(expense, onChange) {
   else { restrictAmountInput(amountInput); amountInput.focus(); } // wide screens: type the amount straight away
   bindMapLinks($('.sheet-inner'));
 
-  // The note grows with its text (up to a few lines, see .note-input), so longer notes stay readable.
+  // The note grows with its text, so a longer one stays readable; if it's long, the form scrolls (.form-scroll).
   const note = $('[name=note]');
   const growNote = () => {
     note.style.height = 'auto';

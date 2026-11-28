@@ -426,8 +426,8 @@ select.input:focus { outline: none; } /* no highlight: Chromium treats a click o
 .meta-row svg { width: 20px; height: 20px; color: var(--muted); flex: none; }
 .meta-row .grow { overflow: hidden; text-overflow: ellipsis; }
 .meta-row .wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
-/* The note: one line to start with, grows with the text (expense-form.js) up to about five lines, then scrolls */
-.note-input { display: block; resize: none; line-height: 1.4; max-height: 142px; }
+/* The note: one line to start with, grows with the text (expense-form.js); a long one scrolls with the form */
+.note-input { display: block; resize: none; line-height: 1.4; overflow: hidden; }
 .meta-row input[type=datetime-local] { border: 0; background: transparent; font-size: 14px; padding: 0; min-height: 0; flex: 1; }
 .meta-row input[type=datetime-local]::-webkit-date-and-time-value { text-align: left; } /* iOS centres it otherwise */
 .detail-block { margin-bottom: 12px; }
