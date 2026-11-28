@@ -11,9 +11,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 //   EXPENSY_DATA_DIR         where the database and photos live (/data in Docker, ../../data when developing)
 //   EXPENSY_GEOCODING        "true" → place names and mini maps via OpenStreetMap
 //   EXPENSY_TRUSTED_PROXIES  reverse proxies whose X-Forwarded-* headers are trusted (default: private networks)
-//   EXPENSY_BACKUP           daily CSV backups to <data dir>/backups, keeping this many (default: 0 = off)
+//   EXPENSY_BACKUP           daily backups (database + photos, ZIP) to <data dir>/backups, keeping this many (default: 0 = off)
 //
-// Emergency commands, e.g. `docker exec expensy dotnet Expensy.dll reset-password admin` — see Services/Cli.cs.
+// Emergency commands, e.g. `docker exec expensy dotnet Expensy.dll reset-password admin`, and restoring a backup —
+// see Services/Cli.cs.
 
 var isCli = args.Length > 0 && Cli.IsCommand(args[0]);
 var builder = WebApplication.CreateBuilder(isCli ? [] : args);
@@ -30,7 +31,7 @@ catch (DataDirNotWritableException ex)
     Console.Error.WriteLine(ex.Message); // a clear instruction instead of a stack trace
     return 1;
 }
-if (isCli) return Cli.Run(args, new Database(paths));
+if (isCli) return Cli.Run(args, paths);
 
 // ---------- Services ----------
 

@@ -40,7 +40,7 @@ Set in `docker-compose.yml` (or a `.env` file next to it):
 |---|---|---|
 | `PUID` / `PGID` | `1000` / `1000` | User and group the app runs as. |
 | `EXPENSY_GEOCODING` | `true` in the compose file | Place names and mini maps from OpenStreetMap. |
-| `EXPENSY_BACKUP` | `7` in the compose file | Daily CSV export of all expenses at midnight to `/data/backups`, keeping the last N days. `0` turns it off. |
+| `EXPENSY_BACKUP` | `7` in the compose file | Daily backup of everything at midnight to `/data/backups`, keeping the last N days. `0` turns it off. See below. |
 | `EXPENSY_TRUSTED_PROXIES` | private networks | Reverse proxies allowed to set `X-Forwarded-*` headers. |
 | `TZ` | `Europe/Warsaw` | Time zone. |
 
@@ -48,6 +48,24 @@ Data (SQLite database and photos) is stored in `/data` in the container, a named
 directory, map it to `/data` and make it writable for `PUID:PGID`.
 
 Forgot the admin password: `docker exec expensy dotnet Expensy.dll reset-password admin`.
+
+## Backup and restore
+
+Every night the app writes `/data/backups/expensy-YYYY-MM-DD.zip` with everything: the database (users, categories,
+settings, expenses, settlements) and all photos. Copy these files somewhere off the server now and then.
+
+To restore one, stop the app and run the `restore` command in a one-off container:
+
+```bash
+docker compose stop expensy
+docker compose run --rm expensy restore /data/backups/expensy-2026-11-28.zip
+docker compose start expensy
+```
+
+The data that was there before is moved to `/data/before-restore-<date-time>`, not deleted. The backup file has to
+be inside the volume, e.g. in `/data/backups`.
+
+The CSV export in Settings is something else: a user's own expenses for a spreadsheet.
 
 ## Development
 

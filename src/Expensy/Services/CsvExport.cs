@@ -6,29 +6,27 @@ using Dapper;
 namespace Expensy.Services;
 
 /// <summary>
-/// Builds CSV files of expenses. Used by the export download (one user, their language)
-/// and by the daily backup (everyone, English format, with a user column).
+/// Builds the CSV download of a user's expenses, in their language — for a spreadsheet.
+/// (The daily backup of everything is a separate thing, see <see cref="Backup"/>.)
 /// </summary>
 public static class CsvExport
 {
-    /// <summary>Which expenses: one user's or everyone's (UserId null); one settlement, the current list, or all.</summary>
-    public sealed record Filter(long? UserId, long? SettlementId = null, bool All = false);
+    /// <summary>Which of the user's expenses: one settlement, the current list (no settlement), or all.</summary>
+    public sealed record Filter(long UserId, long? SettlementId = null, bool All = false);
 
     /// <summary>The CSV as UTF-8 with BOM (so Excel recognises Polish characters).</summary>
-    public static byte[] Build(IDbConnection c, Filter filter, CsvFormat format, TimeZoneInfo zone, bool includeUser = false)
+    public static byte[] Build(IDbConnection c, Filter filter, CsvFormat format, TimeZoneInfo zone)
     {
         var rows = c.Query<Row>(
             """
-            SELECT e.id, u.username AS user, e.spent_at, e.amount_cents, e.note, e.place, e.latitude, e.longitude,
-                   s.name AS settlement
+            SELECT e.id, e.spent_at, e.amount_cents, e.note, e.place, e.latitude, e.longitude, s.name AS settlement
             FROM expenses e
-            JOIN users u ON u.id = e.user_id
             LEFT JOIN settlements s ON s.id = e.settlement_id
-            WHERE (@userId IS NULL OR e.user_id = @userId)
+            WHERE e.user_id = @userId
               AND (@all = 1
                    OR (@settlementId IS NULL AND e.settlement_id IS NULL)
                    OR e.settlement_id = @settlementId)
-            ORDER BY u.username, e.spent_at
+            ORDER BY e.spent_at
             """, new { userId = filter.UserId, settlementId = filter.SettlementId, all = filter.All ? 1 : 0 }).ToList();
 
         // Category names per expense, in the categories' list order.
@@ -42,8 +40,7 @@ public static class CsvExport
             .ToLookup(x => x.ExpenseId, x => format.CategoryName(x.Key, x.Name));
 
         var csv = new StringBuilder();
-        var headers = includeUser ? format.Headers.Prepend(format.UserHeader) : format.Headers;
-        csv.AppendJoin(format.Separator, headers).Append("\r\n");
+        csv.AppendJoin(format.Separator, format.Headers).Append("\r\n");
         foreach (var r in rows)
         {
             var cells = new[]
@@ -57,7 +54,7 @@ public static class CsvExport
                 r.Longitude?.ToString(CultureInfo.InvariantCulture),
                 Quote(r.Settlement ?? format.CurrentList),
             };
-            csv.AppendJoin(format.Separator, includeUser ? cells.Prepend(Quote(r.User)) : cells).Append("\r\n");
+            csv.AppendJoin(format.Separator, cells).Append("\r\n");
         }
 
         return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())];
@@ -74,7 +71,6 @@ public static class CsvExport
     private sealed class Row
     {
         public long Id { get; set; }
-        public string User { get; set; } = "";
         public string SpentAt { get; set; } = "";
         public long AmountCents { get; set; }
         public string? Note { get; set; }
@@ -91,7 +87,7 @@ public static class CsvExport
 /// is written for expenses without a category.
 /// </summary>
 public sealed record CsvFormat(
-    string Separator, CultureInfo Culture, string[] Headers, string UserHeader, string CurrentList, string Other,
+    string Separator, CultureInfo Culture, string[] Headers, string CurrentList, string Other,
     Dictionary<string, string> Categories)
 {
     public static CsvFormat For(string? lang) => lang == "pl" ? Polish : English;
@@ -101,11 +97,11 @@ public sealed record CsvFormat(
         key is not null && Categories.TryGetValue(key, out var translated) ? translated : storedName;
 
     public static readonly CsvFormat English = new(",", CultureInfo.InvariantCulture,
-        ["Date", "Amount", "Categories", "Note", "Place", "Latitude", "Longitude", "Settlement"], "User",
+        ["Date", "Amount", "Categories", "Note", "Place", "Latitude", "Longitude", "Settlement"],
         "(current list)", "Other", []);
 
     public static readonly CsvFormat Polish = new(";", CultureInfo.GetCultureInfo("pl-PL"),
-        ["Data", "Kwota", "Kategorie", "Notatka", "Miejsce", "Szerokość", "Długość", "Rozliczenie"], "Użytkownik",
+        ["Data", "Kwota", "Kategorie", "Notatka", "Miejsce", "Szerokość", "Długość", "Rozliczenie"],
         "(bieżąca lista)", "Inne",
         new()
         {
