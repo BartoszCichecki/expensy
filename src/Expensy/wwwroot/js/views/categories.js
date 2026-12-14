@@ -19,7 +19,6 @@ export function categoriesSection() {
 
   return html`
     <section class="card">
-      <h2>${t('settings.categories')}</h2>
       ${active.map((c, i) => html`
         <div class="cat-row">
           <span class="cat-icon" style="--c:${c.color}">${c.icon}</span>

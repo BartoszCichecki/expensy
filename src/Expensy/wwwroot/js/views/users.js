@@ -11,7 +11,6 @@ import { initial } from './account.js';
 export function usersSection() {
   return html`
     <section class="card">
-      <h2>${t('users.title')}</h2>
       ${state.users.map(userRow)}
       <button class="btn block section-button" type="button" data-add-user>${t('users.add')}</button>
       <p class="muted small section-note">${t('users.hint')}</p>

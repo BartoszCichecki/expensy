@@ -290,6 +290,10 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; padding
 }
 .avatar.inactive { background: var(--surface-2); color: var(--muted); }
 .account-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* Settings menu: the account on its own, then the sections; each row opens #/settings/<section>. */
+.settings-menu { margin-bottom: 16px; }
+.settings-menu .avatar { width: 40px; height: 40px; font-size: 17px; }
+.settings-menu .row { min-height: 56px; }
 /* Buttons side by side, equally wide; one that wouldn't fit its label moves to the next line.
    On phones the account buttons always go one under the other. */
 .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }

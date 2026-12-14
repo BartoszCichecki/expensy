@@ -11,7 +11,6 @@ export function accountSection() {
   const me = state.user;
   return html`
     <section class="card">
-      <h2>${t('account.title')}</h2>
       <div class="setting">
         <span class="account-name">
           <span class="avatar">${initial(me)}</span>

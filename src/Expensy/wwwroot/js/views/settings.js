@@ -1,47 +1,86 @@
-// Settings screen: account, preferences, categories and users (both admin only), export, install hint.
-// The bigger sections live in account.js, categories.js and users.js.
+// Settings: a menu of sections (account, preferences, users and categories (both admin only), advanced), each on its
+// own screen at #/settings/<section>. The bigger sections live in account.js, categories.js and users.js.
 // Categories and the currency are shared by everyone, so only the admin can change them.
 import { api } from '../api.js';
-import { t, LANGUAGES, getLanguagePreference, setLanguagePreference } from '../i18n.js';
-import { html, raw, attr } from '../html.js';
+import { t, tc, LANGUAGES, getLanguagePreference, setLanguagePreference } from '../i18n.js';
+import { html, attr } from '../html.js';
 import { icons } from '../icons.js';
-import { state, loadCategories, loadSettings, loadUsers } from '../state.js';
+import { state, displayName, activeCategories, loadCategories, loadSettings, loadUsers } from '../state.js';
 import { toast, toastError, fitSelectToValue } from '../ui.js';
 import { isApplePlatform, getMapsPreference, setMapsPreference } from '../maps.js';
-import { accountSection, onAccountClick } from './account.js';
+import { accountSection, onAccountClick, initial } from './account.js';
 import { categoriesSection, onCategoriesClick } from './categories.js';
 import { usersSection, onUsersClick } from './users.js';
-import { appFooter } from './common.js';
+import { appFooter, backLink } from './common.js';
 
-export async function renderSettings(view) {
+/** The sections in menu order; `hint` is the grey line under the name in the menu. */
+const sections = () => [
+  { id: 'account', title: t('account.title'), render: accountSection },
+  { id: 'preferences', title: t('settings.preferences'), render: preferencesSection, hint: preferencesHint },
+  state.user.isAdmin && { id: 'users', title: t('users.title'), render: usersSection,
+    hint: () => tc('count.users', state.users.length) },
+  state.user.isAdmin && { id: 'categories', title: t('settings.categories'), render: categoriesSection,
+    hint: () => tc('count.categories', activeCategories().length) },
+  { id: 'advanced', title: t('settings.advanced'), render: advancedSection, hint: () => t('settings.advancedHint') },
+].filter(Boolean);
+
+export async function renderSettings(view, sectionId) {
   await Promise.all([loadCategories(), state.user.isAdmin && loadUsers()]);
-  const rerender = () => renderSettings(view);
-  const isInstalled = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const section = sections().find((s) => s.id === sectionId);
+  if (sectionId && !section) { location.replace('#/settings'); return; } // unknown, or admin only
+  const rerender = () => renderSettings(view, sectionId);
 
-  view.innerHTML = html`
-    <div class="page-head"><h1>${t('settings.title')}</h1></div>
-    ${accountSection()}
-    ${preferencesSection()}
-    ${state.user.isAdmin && categoriesSection()}
-    ${state.user.isAdmin && usersSection()}
-    <section class="card">
-      <h2>${t('settings.data')}</h2>
-      <a class="btn block" href="${api.exportUrl('all')}" download>${icons.download} ${t('settings.exportAll')}</a>
-    </section>
-    ${!isInstalled && html`
-      <section class="card">
-        <h2>${t('settings.install')}</h2>
-        <p class="small">${raw(t('settings.installHelp'))}</p>
-      </section>`}
-    ${appFooter()}`.s;
+  view.innerHTML = section
+    ? html`
+      ${backLink('#/settings', t('settings.title'))}
+      <div class="page-head"><h1>${section.title}</h1></div>
+      ${section.render()}`.s
+    : html`
+      <div class="page-head"><h1>${t('settings.title')}</h1></div>
+      ${settingsMenu()}
+      ${appFooter()}`.s;
 
-  bindPreferences(view);
+  if (section?.id === 'preferences') bindPreferences(view);
   view.onclick = (e) => {
     onAccountClick(e.target, rerender) || onCategoriesClick(e.target, rerender) || onUsersClick(e.target, rerender);
   };
 }
 
+/** The account on top (like a profile card), then the other sections as one list. */
+function settingsMenu() {
+  const me = state.user;
+  const [account, ...rest] = sections();
+  const row = (s, icon, title, sub) => html`
+    <a class="row" href="#/settings/${s.id}">
+      ${icon}
+      <span class="main"><span class="title">${title}</span>${sub && html`<span class="sub">${sub}</span>`}</span>
+      <span class="chev">${icons.chevron}</span>
+    </a>`;
+
+  return html`
+    <div class="list settings-menu">
+      ${row(account, html`<span class="avatar">${initial(me)}</span>`, displayName(me),
+        t('account.username', { username: me.username }))}
+    </div>
+    <div class="list settings-menu">
+      ${rest.map((s) => row(s, '', s.title, s.hint?.()))}
+    </div>`;
+}
+
+function advancedSection() {
+  return html`
+    <section class="card">
+      <a class="btn block" href="${api.exportUrl('all')}" download>${icons.download} ${t('settings.exportAll')}</a>
+    </section>`;
+}
+
 // ---------- Preferences: language (per device), maps app (per device, Apple only), currency (shared) ----------
+
+function preferencesHint() {
+  const language = getLanguagePreference();
+  return [language === 'auto' ? t('settings.languageAuto') : LANGUAGES[language]?.name, state.settings.currency]
+    .filter(Boolean).join(' · ');
+}
 
 function preferencesSection() {
   const select = (name, label, options, current) => html`

@@ -17,6 +17,8 @@ const en = {
   count: {
     expenses: { one: '{n} expense', other: '{n} expenses' },
     settlements: { one: '{n} settlement', other: '{n} settlements' },
+    users: { one: '{n} user', other: '{n} users' },
+    categories: { one: '{n} category', other: '{n} categories' },
   },
   date: { today: 'Today', yesterday: 'Yesterday' },
   keypad: { backspace: 'Delete digit' },
@@ -98,10 +100,9 @@ const en = {
     currency: 'Currency', currencySaved: 'Currency: {currency}',
     categories: 'Categories', addCategory: '+ Add category', archived: 'Archived ({n})',
     moveUp: 'Move up', moveDown: 'Move down',
-    data: 'Data', exportAll: 'Export everything to CSV',
-    install: 'Add to home screen',
+    exportAll: 'Export everything to CSV',
+    preferences: 'Preferences', advanced: 'Advanced', advancedHint: 'Export to CSV',
     madeWith: 'Made with ❤️ in 🇵🇱 & 🇩🇰',
-    installHelp: '<b>iPhone (Safari):</b> Share → “Add to Home Screen”.<br><b>Android (Chrome):</b> menu ⋮ → “Install app” / “Add to Home screen”.',
   },
   account: {
     title: 'Account',
@@ -221,6 +222,8 @@ const pl = {
   count: {
     expenses: { one: '{n} wydatek', few: '{n} wydatki', many: '{n} wydatków', other: '{n} wydatku' },
     settlements: { one: '{n} rozliczenie', few: '{n} rozliczenia', many: '{n} rozliczeń', other: '{n} rozliczenia' },
+    users: { one: '{n} użytkownik', few: '{n} użytkownicy', many: '{n} użytkowników', other: '{n} użytkownika' },
+    categories: { one: '{n} kategoria', few: '{n} kategorie', many: '{n} kategorii', other: '{n} kategorii' },
   },
   date: { today: 'Dziś', yesterday: 'Wczoraj' },
   keypad: { backspace: 'Usuń cyfrę' },
@@ -306,10 +309,9 @@ const pl = {
     currency: 'Waluta', currencySaved: 'Waluta: {currency}',
     categories: 'Kategorie', addCategory: '+ Dodaj kategorię', archived: 'Zarchiwizowane ({n})',
     moveUp: 'W górę', moveDown: 'W dół',
-    data: 'Dane', exportAll: 'Eksportuj wszystko do CSV',
-    install: 'Dodaj do ekranu głównego',
+    exportAll: 'Eksportuj wszystko do CSV',
+    preferences: 'Preferencje', advanced: 'Zaawansowane', advancedHint: 'Eksport do CSV',
     madeWith: 'Zrobione z ❤️ w 🇵🇱 i 🇩🇰',
-    installHelp: '<b>iPhone (Safari):</b> Udostępnij → „Do ekranu początkowego”.<br><b>Android (Chrome):</b> menu ⋮ → „Zainstaluj aplikację” / „Dodaj do ekranu głównego”.',
   },
   account: {
     title: 'Konto',

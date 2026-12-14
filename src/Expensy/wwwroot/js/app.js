@@ -1,6 +1,6 @@
 // Entry point: decides between setup / login / the app, routes between screens, registers the service worker.
 //
-// Screens (hash routes): #/ list · #/stats · #/archive · #/archive/<id> · #/settings
+// Screens (hash routes): #/ list · #/stats · #/archive · #/archive/<id> · #/settings · #/settings/<section>
 // Special: #/add opens the "new expense" form (home-screen shortcut, see manifest.webmanifest).
 import { api, setUnauthorizedHandler } from './api.js';
 import { t, translateDocument } from './i18n.js';
@@ -29,7 +29,7 @@ const routes = [
   { pattern: /^#\/stats$/, tab: 'stats', render: () => renderStats(view) },
   { pattern: /^#\/archive$/, tab: 'archive', render: () => renderArchive(view) },
   { pattern: /^#\/archive\/(\d+)$/, tab: 'archive', render: ([, id]) => renderSettlement(view, Number(id), route) },
-  { pattern: /^#\/settings$/, tab: 'settings', render: () => renderSettings(view) },
+  { pattern: /^#\/settings(?:\/(\w+))?$/, tab: 'settings', render: ([, section]) => renderSettings(view, section) },
 ];
 
 const TAB_ORDER = ['list', 'stats', 'archive', 'settings'];
