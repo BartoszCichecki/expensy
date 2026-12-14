@@ -123,7 +123,13 @@ const en = {
     logoutOthersMessage: 'Every other phone or computer signed in to your account will need to log in again. This device stays logged in.',
     loggedOutOthers: 'Other devices logged out',
   },
-  viewAs: { banner: 'Viewing as {name} · read-only', back: 'Back to my account' },
+  viewAs: { banner: '{name}’s list · read-only', back: 'Back to my list' },
+  sharing: {
+    title: 'Sharing', menuHint: 'Who can see your list',
+    whoSeesMine: 'Who can see my list', sharedWithMe: 'Shared with me', view: 'View',
+    hint: 'They can see your current list, archive and statistics, but can’t change anything.',
+    noOtherUsers: 'There are no other users.', noneSharedWithMe: 'No one has shared their list with you yet.',
+  },
   users: {
     title: 'Users',
     admin: 'Admin',
@@ -334,7 +340,13 @@ const pl = {
     logoutOthersMessage: 'Każdy inny telefon lub komputer zalogowany na twoje konto będzie musiał zalogować się ponownie. To urządzenie pozostanie zalogowane.',
     loggedOutOthers: 'Wylogowano inne urządzenia',
   },
-  viewAs: { banner: 'Widok jako {name} · tylko podgląd', back: 'Wróć do swojego konta' },
+  viewAs: { banner: 'Lista: {name} · tylko podgląd', back: 'Wróć do swojej listy' },
+  sharing: {
+    title: 'Udostępnianie', menuHint: 'Kto widzi twoją listę',
+    whoSeesMine: 'Kto widzi moją listę', sharedWithMe: 'Udostępnione mi', view: 'Zobacz',
+    hint: 'Te osoby widzą twoją bieżącą listę, archiwum i statystyki, ale nie mogą niczego zmienić.',
+    noOtherUsers: 'Nie ma innych użytkowników.', noneSharedWithMe: 'Nikt jeszcze nie udostępnił ci swojej listy.',
+  },
   users: {
     title: 'Użytkownicy',
     admin: 'Admin',

@@ -111,7 +111,7 @@ async function remove(settlement) {
 
 function renameSheet(settlement, rerender) {
   openSheet(t('archive.rename'), html`
-    <form>
+    <form novalidate>
       <label class="field"><input class="input" name="name" maxlength="100" value="${settlement.name}" required></label>
       <p class="error-text" data-error hidden></p>
       <div class="form-actions"><button class="btn primary" type="submit">${t('common.save')}</button></div>

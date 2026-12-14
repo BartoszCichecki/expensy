@@ -124,6 +124,15 @@ public sealed class Database
         """
         ALTER TABLE sessions ADD COLUMN viewing_user_id INTEGER REFERENCES users(id);
         """,
+
+        // 3: users let others view their list (read-only)
+        """
+        CREATE TABLE list_shares (
+            owner_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            viewer_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            PRIMARY KEY (owner_id, viewer_id)
+        );
+        """,
     ];
 
     public void Migrate()

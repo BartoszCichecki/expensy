@@ -110,7 +110,7 @@ function categoryForm(category, rerender) {
   const icon = category?.icon ?? '📦';
 
   openSheet(isNew ? t('category.newTitle') : t('category.editTitle'), html`
-    <form>
+    <form novalidate>
       <div class="field-row">
         ${emojiButton(icon, color)}
         <label class="field grow">

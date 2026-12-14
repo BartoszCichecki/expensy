@@ -9,7 +9,7 @@ namespace Expensy.Endpoints;
 
 /// <summary>
 /// First-run setup, login/logout, the user's own account, and user management (admin only).
-/// Every user has their own expenses; the admin manages accounts but can't see anyone's expenses.
+/// Every user has their own expenses; they can let other users view them (read-only).
 /// </summary>
 public static partial class UserEndpoints
 {
@@ -27,15 +27,14 @@ public static partial class UserEndpoints
             {
                 setupRequired = auth.SetupRequired(),
                 user,
-                viewedBy = Auth.RealUser(ctx), // the admin, while they view the app as this user
+                viewedBy = Auth.RealUser(ctx),
                 version = AppVersion.Current,
             };
         });
 
-        // Back from "view as" to the admin's own data. Not admin-only: during "view as" the current user is the viewed one.
         app.MapPost("/api/view-as/stop", (Auth auth, HttpContext ctx) =>
         {
-            if (Auth.RealUser(ctx) is { } admin) auth.StopViewing(ctx, admin);
+            if (Auth.RealUser(ctx) is { } viewer) auth.StopViewing(ctx, viewer);
             return Results.NoContent();
         });
 
@@ -108,6 +107,45 @@ public static partial class UserEndpoints
             return Results.NoContent();
         });
 
+        // ----- sharing my list -----
+
+        app.MapGet("/api/me/sharing", (Database db, HttpContext ctx) =>
+        {
+            var me = ctx.CurrentUser();
+            using var c = db.Open();
+            var people = c.Query<SharingPerson>(
+                """
+                SELECT u.id, u.username, u.display_name,
+                       EXISTS (SELECT 1 FROM list_shares WHERE owner_id = @me AND viewer_id = u.id) AS sees_mine,
+                       EXISTS (SELECT 1 FROM list_shares WHERE owner_id = u.id AND viewer_id = @me) AS shares_with_me
+                FROM users u
+                WHERE u.id <> @me AND u.active = 1
+                ORDER BY coalesce(u.display_name, u.username) COLLATE NOCASE
+                """, new { me = me.Id });
+            return Results.Ok(people);
+        });
+
+        app.MapPut("/api/me/sharing/{viewerId:long}", (long viewerId, ShareInput input, Database db, HttpContext ctx) =>
+        {
+            var me = ctx.CurrentUser();
+            using var c = db.Open();
+            if (viewerId == me.Id || Get(c, viewerId) is not { Active: true }) return Results.NotFound();
+            c.Execute(input.Shared
+                ? "INSERT OR IGNORE INTO list_shares (owner_id, viewer_id) VALUES (@me, @viewerId)"
+                : "DELETE FROM list_shares WHERE owner_id = @me AND viewer_id = @viewerId",
+                new { me = me.Id, viewerId });
+            return Results.NoContent();
+        });
+
+        app.MapPost("/api/shared/{ownerId:long}/view", (long ownerId, Database db, Auth auth, HttpContext ctx) =>
+        {
+            var me = ctx.CurrentUser();
+            using var c = db.Open();
+            if (Get(c, ownerId) is not { } owner || !Auth.CanView(c, me, owner)) return Results.NotFound();
+            auth.StartViewing(ctx, me, owner);
+            return Results.NoContent();
+        });
+
         // ----- user management (admin only) -----
 
         var users = app.MapGroup("/api/users").RequireAdmin();
@@ -142,7 +180,6 @@ public static partial class UserEndpoints
         });
 
         // Deactivated users can't log in; their data stays and they can be activated again.
-        // "View as": the admin sees the app exactly as this user does, read-only, until /api/view-as/stop.
         users.MapPost("/{id:long}/view-as", (long id, Database db, Auth auth, HttpContext ctx) =>
         {
             using var c = db.Open();
@@ -183,7 +220,7 @@ public static partial class UserEndpoints
             var photoNames = c.Query<string>("SELECT photo FROM expenses WHERE user_id = @id AND photo IS NOT NULL", new { id }).ToList();
             using (var tx = c.BeginTransaction())
             {
-                c.Execute("UPDATE sessions SET viewing_user_id = NULL WHERE viewing_user_id = @id", new { id }, tx); // the admin viewing as them
+                c.Execute("UPDATE sessions SET viewing_user_id = NULL WHERE viewing_user_id = @id", new { id }, tx);
                 c.Execute("DELETE FROM sessions WHERE user_id = @id", new { id }, tx);
                 c.Execute("DELETE FROM expenses WHERE user_id = @id", new { id }, tx); // their category links go with them
                 c.Execute("DELETE FROM settlements WHERE user_id = @id", new { id }, tx);

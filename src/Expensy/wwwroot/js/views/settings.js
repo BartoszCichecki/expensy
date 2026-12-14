@@ -11,21 +11,25 @@ import { isApplePlatform, getMapsPreference, setMapsPreference } from '../maps.j
 import { accountSection, onAccountClick, initial } from './account.js';
 import { categoriesSection, onCategoriesClick } from './categories.js';
 import { usersSection, onUsersClick } from './users.js';
+import { loadSharing, sharingSection, bindSharing, onSharingClick } from './sharing.js';
 import { appFooter, backLink } from './common.js';
 
 /** The sections in menu order; `hint` is the grey line under the name in the menu. */
 const sections = () => [
   { id: 'account', title: t('account.title'), render: accountSection },
   { id: 'preferences', title: t('settings.preferences'), render: preferencesSection, hint: preferencesHint },
-  state.user.isAdmin && { id: 'users', title: t('users.title'), render: usersSection,
+  !state.viewedBy && { id: 'sharing', title: t('sharing.title'), render: sharingSection, hint: () => t('sharing.menuHint') },
+  isAdmin() && { id: 'users', title: t('users.title'), render: usersSection,
     hint: () => tc('count.users', state.users.length) },
-  state.user.isAdmin && { id: 'categories', title: t('settings.categories'), render: categoriesSection,
+  isAdmin() && { id: 'categories', title: t('settings.categories'), render: categoriesSection,
     hint: () => tc('count.categories', activeCategories().length) },
   { id: 'advanced', title: t('settings.advanced'), render: advancedSection, hint: () => t('settings.advancedHint') },
 ].filter(Boolean);
 
+const isAdmin = () => state.user.isAdmin && !state.viewedBy;
+
 export async function renderSettings(view, sectionId) {
-  await Promise.all([loadCategories(), state.user.isAdmin && loadUsers()]);
+  await Promise.all([loadCategories(), isAdmin() && loadUsers(), sectionId === 'sharing' && loadSharing()]);
   const section = sections().find((s) => s.id === sectionId);
   if (sectionId && !section) { location.replace('#/settings'); return; } // unknown, or admin only
   const rerender = () => renderSettings(view, sectionId);
@@ -41,8 +45,10 @@ export async function renderSettings(view, sectionId) {
       ${appFooter()}`.s;
 
   if (section?.id === 'preferences') bindPreferences(view);
+  if (section?.id === 'sharing') bindSharing(view);
   view.onclick = (e) => {
-    onAccountClick(e.target, rerender) || onCategoriesClick(e.target, rerender) || onUsersClick(e.target, rerender);
+    onAccountClick(e.target, rerender) || onCategoriesClick(e.target, rerender) || onUsersClick(e.target, rerender)
+      || onSharingClick(e.target);
   };
 }
 

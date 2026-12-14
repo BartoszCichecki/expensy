@@ -44,7 +44,7 @@ function openSettleSheet(expenses, rerender) {
   const suggestedName = dateRange(expenses.at(-1).spentAt, expenses[0].spentAt);
 
   openSheet(t('settle.title'), html`
-    <form>
+    <form novalidate>
       <p>${tc('settle.summary', expenses.length, { amount: money(sum(expenses)) })}</p>
       <label class="field">
         <span class="label">${t('settle.name')}</span>

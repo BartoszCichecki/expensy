@@ -40,7 +40,7 @@ public sealed class Auth(Database db, ILogger<Auth> logger)
 
     /// <summary>
     /// Looks up the user for the request's session cookie (null if not logged in) and caches it on the context.
-    /// While the admin is viewing as someone, that's the viewed user; the admin is then <see cref="RealUser"/>.
+    /// While viewing someone's list, that's the viewed user; the viewer is then <see cref="RealUser"/>.
     /// </summary>
     public User? Resolve(HttpContext ctx)
     {
@@ -55,9 +55,8 @@ public sealed class Auth(Database db, ILogger<Auth> logger)
         if (session.UserId == 0) return null;
         var user = GetUser(c, session.UserId)!;
 
-        // Checked on every request, not only when it's switched on: only an admin's session can view as someone
-        // else, and only as a regular user.
-        if (session.ViewingUserId is { } viewedId && user.IsAdmin && GetUser(c, viewedId) is { IsAdmin: false } viewed)
+        // Checked on every request, so taking a share back ends the viewing right away.
+        if (session.ViewingUserId is { } viewedId && GetUser(c, viewedId) is { } viewed && CanView(c, user, viewed))
         {
             ctx.Items[RealUserItemKey] = user;
             user = viewed;
@@ -68,21 +67,26 @@ public sealed class Auth(Database db, ILogger<Auth> logger)
 
     public static User? Current(HttpContext ctx) => ctx.Items[UserItemKey] as User;
 
-    /// <summary>The admin behind a "view as" session; null when the session is just the logged-in user's own.</summary>
+    /// <summary>The viewer behind a "view as" session; null when the session is just the logged-in user's own.</summary>
     public static User? RealUser(HttpContext ctx) => ctx.Items[RealUserItemKey] as User;
 
-    /// <summary>Switches the admin's current session to show <paramref name="user"/>'s data (read-only).</summary>
-    public void StartViewing(HttpContext ctx, User admin, User user)
+    public static bool CanView(IDbConnection c, User viewer, User owner) =>
+        viewer.Id != owner.Id && owner.Active &&
+        ((viewer.IsAdmin && !owner.IsAdmin) || c.ExecuteScalar<bool>(
+            "SELECT EXISTS (SELECT 1 FROM list_shares WHERE owner_id = @ownerId AND viewer_id = @viewerId)",
+            new { ownerId = owner.Id, viewerId = viewer.Id }));
+
+    /// <summary>Switches the viewer's current session to show <paramref name="user"/>'s data (read-only).</summary>
+    public void StartViewing(HttpContext ctx, User viewer, User user)
     {
         SetViewing(ctx, user.Id);
-        logger.LogInformation("{Admin} is viewing the app as {User}", admin.Username, user.Username);
+        logger.LogInformation("{Viewer} is viewing the app as {User}", viewer.Username, user.Username);
     }
 
-    /// <summary>Back to the admin's own data.</summary>
-    public void StopViewing(HttpContext ctx, User admin)
+    public void StopViewing(HttpContext ctx, User viewer)
     {
         SetViewing(ctx, null);
-        logger.LogInformation("{Admin} stopped viewing as another user", admin.Username);
+        logger.LogInformation("{Viewer} stopped viewing as another user", viewer.Username);
     }
 
     private void SetViewing(HttpContext ctx, long? userId)

@@ -104,4 +104,15 @@ public sealed record PasswordInput(string Password);
 
 public sealed record ChangePasswordInput(string CurrentPassword, string NewPassword);
 
+public sealed record ShareInput(bool Shared);
+
+public sealed class SharingPerson
+{
+    public long Id { get; set; }
+    public string Username { get; set; } = "";
+    public string? DisplayName { get; set; }
+    public bool SeesMine { get; set; }
+    public bool SharesWithMe { get; set; }
+}
+
 public sealed record SettingsInput(string Currency);

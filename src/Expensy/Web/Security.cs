@@ -86,5 +86,7 @@ public static class Security
     /// <summary>Restricts endpoints to the admin (403 for everyone else).</summary>
     public static TBuilder RequireAdmin<TBuilder>(this TBuilder builder) where TBuilder : IEndpointConventionBuilder =>
         builder.AddEndpointFilter(async (context, next) =>
-            context.HttpContext.CurrentUser().IsAdmin ? await next(context) : ApiErrors.AdminOnly());
+            context.HttpContext.CurrentUser().IsAdmin && Auth.RealUser(context.HttpContext) is null
+                ? await next(context)
+                : ApiErrors.AdminOnly());
 }

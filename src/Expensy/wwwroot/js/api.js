@@ -76,6 +76,9 @@ export const api = {
   /** The admin sees the app as this user (read-only) until stopViewAs(). */
   viewAs: (userId) => post(`/api/users/${userId}/view-as`),
   stopViewAs: () => post('/api/view-as/stop'),
+  sharing: () => get('/api/me/sharing'),
+  setSharing: (viewerId, shared) => put(`/api/me/sharing/${viewerId}`, { shared }),
+  viewShared: (ownerId) => post(`/api/shared/${ownerId}/view`),
   changePassword: (currentPassword, newPassword) => put('/api/me/password', { currentPassword, newPassword }),
   setDisplayName: (displayName) => put('/api/me/display-name', { displayName }),
   logoutOthers: () => post('/api/me/logout-others'),
