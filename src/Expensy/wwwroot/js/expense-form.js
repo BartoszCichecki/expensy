@@ -8,6 +8,7 @@ import { parseAmount, centsToInput, currencySymbol, toLocalInput, money, shortDa
 import { openSheet, closeSheet, submitForm, toast, showPhoto } from './ui.js';
 import { usesKeypad, keypadHtml, bindKeypad, restrictAmountInput } from './amount-input.js';
 import { getLocation, coordinatesText } from './location.js';
+import { bindPlaceSuggestions } from './place-suggestions.js';
 import { shrinkImage, MAX_PHOTO_BYTES } from './photos.js';
 import { bindMapLinks } from './maps.js';
 import { selectableCurrencies, rateToBase, convert } from './exchange.js';
@@ -57,9 +58,11 @@ export function openExpenseForm(expense, onChange) {
           </div>
         </div>
 
-        <label class="field">
-          <textarea class="input note-input" name="note" rows="1" maxlength="500" placeholder="${t('form.note')}">${expense?.note ?? ''}</textarea>
-        </label>
+        <div class="field">
+          <textarea class="input note-input" name="note" rows="1" maxlength="500" placeholder="${t('form.note')}"
+                    aria-label="${t('form.note')}">${expense?.note ?? ''}</textarea>
+          <div class="place-options" data-place-options hidden></div>
+        </div>
 
         <div class="card details">
           <div class="meta-row">
@@ -103,6 +106,19 @@ export function openExpenseForm(expense, onChange) {
   note.addEventListener('input', growNote);
   growNote();
 
+  const setPlaces = bindPlaceSuggestions(note, $('[data-place-options]'));
+  let placesFor = null;
+  const loadPlaces = async () => {
+    const l = form.location;
+    if (!state.settings.geocoding || state.viewedBy || l.status !== 'ok' || placesFor === l) return;
+    placesFor = l;
+    const places = await api.nearbyPlaces(l.lat, l.lon, l.accuracy).catch(() => []);
+    if (placesFor !== l) return;
+    if (places.length === 0) placesFor = null; // retry on the next focus
+    setPlaces(places);
+  };
+  note.addEventListener('focus', loadPlaces);
+
   // ----- categories (any number; tap to select, tap again to unselect) -----
 
   const renderCategories = () => el.querySelectorAll('[data-cat]').forEach((chip) =>
@@ -144,6 +160,7 @@ export function openExpenseForm(expense, onChange) {
       if (run !== locateRun) return;
       form.location = { status: 'ok', ...position, place: null };
       renderLocation();
+      loadPlaces();
       if (state.settings.geocoding) {
         // Nice to have: if the user saves before this arrives, the server fills the name in later.
         const { place } = await api.geocode(position.lat, position.lon).catch(() => ({ place: null }));
@@ -156,7 +173,7 @@ export function openExpenseForm(expense, onChange) {
 
   $('[data-location]').onclick = (e) => {
     const action = e.target.closest('[data-loc]')?.dataset.loc;
-    if (action === 'off') { locateRun++; form.location = { status: 'off' }; renderLocation(); }
+    if (action === 'off') { locateRun++; form.location = { status: 'off' }; renderLocation(); placesFor = null; setPlaces([]); }
     if (action === 'retry') locate();
   };
 

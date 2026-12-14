@@ -9,6 +9,7 @@ import { html, raw } from './html.js';
 import { icons } from './icons.js';
 import { loadPref, savePref } from './storage.js';
 import { showDialog, closeDialog } from './ui.js';
+import { state } from './state.js';
 
 const MAPS_PREF = 'expensy.mapsApp'; // 'apple' | 'google' | absent = ask every time
 
@@ -73,6 +74,10 @@ function askWhichApp(lat, lon, label) {
 // ---------- Mini map ----------
 
 const TILE = 256;
+const DEFAULT_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+const tileUrl = (z, x, y) => (state.settings.tilesUrl || DEFAULT_TILES)
+  .replace('{z}', z).replace('{x}', x).replace('{y}', y);
 const ZOOM = 16;
 
 /**
@@ -92,7 +97,7 @@ export function miniMap(lat, lon, label) {
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
       const tx = (((tileX + dx) % n) + n) % n; // wrap around the antimeridian
-      tiles.push(html`<img src="https://tile.openstreetmap.org/${ZOOM}/${tx}/${tileY + dy}.png" alt=""
+      tiles.push(html`<img src="${tileUrl(ZOOM, tx, tileY + dy)}" alt=""
         loading="lazy" referrerpolicy="strict-origin-when-cross-origin" draggable="false">`);
     }
   }

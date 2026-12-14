@@ -433,6 +433,14 @@ select.input:focus { outline: none; } /* no highlight: Chromium treats a click o
 .meta-row .wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 /* The note: one line to start with, grows with the text (expense-form.js); a long one scrolls with the form */
 .note-input { display: block; resize: none; line-height: 1.4; overflow: hidden; }
+.place-options { margin-top: 6px; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.place-option {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 14px;
+  border: 0; background: transparent; color: inherit; text-align: left; font-size: 15px;
+}
+.place-option + .place-option { border-top: 1px solid var(--border); }
+.place-option:active { background: var(--surface-2); }
+.place-option .name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .meta-row input[type=datetime-local] { border: 0; background: transparent; font-size: 14px; padding: 0; min-height: 0; flex: 1; }
 .meta-row input[type=datetime-local]::-webkit-date-and-time-value { text-align: left; } /* iOS centres it otherwise */
 .detail-block { margin-bottom: 12px; }

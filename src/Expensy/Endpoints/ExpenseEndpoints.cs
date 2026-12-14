@@ -157,12 +157,13 @@ public static class ExpenseEndpoints
         // Place name for coordinates, shown in the form while adding an expense.
         app.MapGet("/api/geocode", async (double lat, double lon, string? lang, Geocoder geocoder, CancellationToken ct) =>
             Results.Ok(new { place = await geocoder.ReverseAsync(lat, lon, lang, ct) }));
+
+        app.MapGet("/api/places/nearby", async (double lat, double lon, double? accuracy, string? lang, Geocoder geocoder, CancellationToken ct) =>
+            lat is < -90 or > 90 || lon is < -180 or > 180
+                ? ApiErrors.BadRequest("location_invalid", "Invalid location.")
+                : Results.Ok(await geocoder.NearbyAsync(lat, lon, accuracy, lang, ct)));
     }
 
-    /// <summary>
-    /// Expenses in the archive (settled) are read-only: they can't be edited or deleted one by one, only together
-    /// with their settlement (restore it to the current list, or delete it).
-    /// </summary>
     private static IResult Archived() =>
         ApiErrors.Forbidden("expense_archived", "Archived expenses can't be changed. Restore the settlement to edit them.");
 

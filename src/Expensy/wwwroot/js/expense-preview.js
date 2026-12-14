@@ -1,4 +1,4 @@
-// Read-only preview of an expense, with explicit Edit and Delete buttons (not for archived expenses).
+// Read-only preview of an expense, with explicit Edit and Delete buttons.
 // Tapping an expense in a list opens this; Edit switches to the form.
 import { api } from './api.js';
 import { t } from './i18n.js';
@@ -16,7 +16,7 @@ export function openExpense(expense, onChange) {
   const e = expense;
   const categories = categoriesOf(e);
   const hasLocation = e.latitude != null;
-  const archived = e.settlementId != null; // read-only: it changes only with its settlement (restore or delete)
+  const archived = e.settlementId != null;
 
   openSheet(t('form.viewTitle'), html`
     <div class="preview-amount num">${money(e.amountCents)}</div>

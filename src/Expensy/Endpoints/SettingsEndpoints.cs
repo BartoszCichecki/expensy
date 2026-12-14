@@ -17,7 +17,7 @@ public static class SettingsEndpoints
 
     public static void MapSettingsEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/settings", (Database db, Geocoder geocoder) =>
+        app.MapGet("/api/settings", (Database db, Geocoder geocoder, IConfiguration config, ILogger<Geocoder> logger) =>
         {
             using var c = db.Open();
             return new
@@ -25,6 +25,7 @@ public static class SettingsEndpoints
                 currency = c.GetSetting(Settings.Currency) ?? "EUR",
                 currencies = Currencies.Order(),
                 geocoding = geocoder.Enabled, // tells the app whether to show place names and mini maps
+                tilesUrl = Geocoder.TilesUrl(config, logger),
             };
         });
 

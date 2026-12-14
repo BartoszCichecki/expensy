@@ -8,7 +8,7 @@ export const state = {
   user: null,       // the logged-in user { id, username, displayName, isAdmin } — or, during "view as", the viewed one
   viewedBy: null,   // during "view as": the admin who is looking (everything is read-only then)
   users: [],        // all accounts — loaded only for the admin (Settings → Users)
-  settings: { currency: 'EUR', currencies: [], geocoding: false },
+  settings: { currency: 'EUR', currencies: [], geocoding: false, tilesUrl: null },
   categories: [],   // shared by everyone, including archived ones
 };
 

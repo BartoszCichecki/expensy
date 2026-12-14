@@ -9,7 +9,10 @@ using Microsoft.AspNetCore.HttpOverrides;
 //
 // Configuration (environment variables with the EXPENSY_ prefix):
 //   EXPENSY_DATA_DIR         where the database and photos live (/data in Docker, ../../data when developing)
-//   EXPENSY_GEOCODING        "true" → place names and mini maps via OpenStreetMap
+//   EXPENSY_GEOCODING        "true" → place names, nearby places and mini maps via OpenStreetMap
+//   EXPENSY_NOMINATIM_URL    Nominatim server for place names (default: https://nominatim.openstreetmap.org)
+//   EXPENSY_PHOTON_URL       Photon server for nearby places (default: https://photon.komoot.io)
+//   EXPENSY_TILES_URL        map tiles for the mini maps (default: https://tile.openstreetmap.org/{z}/{x}/{y}.png)
 //   EXPENSY_TRUSTED_PROXIES  reverse proxies whose X-Forwarded-* headers are trusted (default: private networks)
 //   EXPENSY_BACKUP           daily backups (database + photos, ZIP) to <data dir>/backups, keeping this many (default: 0 = off)
 //
@@ -41,6 +44,7 @@ builder.Services.AddSingleton<PhotoStore>();
 builder.Services.AddSingleton<Auth>();
 builder.Services.AddSingleton<PlaceFiller>();
 builder.Services.AddHostedService<BackupService>();
+builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient<Geocoder>(http =>
     http.DefaultRequestHeaders.UserAgent.ParseAdd("Expensy/1.0 (self-hosted expense tracker)"));
 builder.Services.AddSingleton<ExchangeRates>();
@@ -76,7 +80,7 @@ app.Logger.LogInformation("Expensy {Version}", AppVersion.Current);
 app.Services.GetRequiredService<Database>().Migrate();
 
 app.UseForwardedHeaders(); // first, so the real client IP and scheme are known to everything below
-app.UseSecurityHeaders();
+app.UseSecurityHeaders(Geocoder.TilesUrl(app.Configuration, app.Logger));
 app.UseApiGuard();
 app.UseRateLimiter();
 

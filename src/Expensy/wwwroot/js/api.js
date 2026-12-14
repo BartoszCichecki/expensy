@@ -111,6 +111,7 @@ export const api = {
   deleteExpense: (id) => del(`/api/expenses/${id}`),
   fillPlace: (id) => post(withQuery(`/api/expenses/${id}/place`, { lang })),
   geocode: (lat, lon) => get(withQuery('/api/geocode', { lat, lon, lang })),
+  nearbyPlaces: (lat, lon, accuracy) => get(withQuery('/api/places/nearby', { lat, lon, accuracy: accuracy ?? undefined, lang })),
   uploadPhoto: (id, file, filename) => {
     const form = new FormData();
     form.append('photo', file, filename);

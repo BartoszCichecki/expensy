@@ -39,7 +39,10 @@ Set in `docker-compose.yml` (or a `.env` file next to it):
 | Option | Default | |
 |---|---|---|
 | `PUID` / `PGID` | `1000` / `1000` | User and group the app runs as. |
-| `EXPENSY_GEOCODING` | `true` in the compose file | Place names and mini maps from OpenStreetMap. |
+| `EXPENSY_GEOCODING` | `true` in the compose file | Place names, nearby places (suggested in the note field) and mini maps from OpenStreetMap. |
+| `EXPENSY_NOMINATIM_URL` | `https://nominatim.openstreetmap.org` | [Nominatim](https://nominatim.org) server for place names. |
+| `EXPENSY_PHOTON_URL` | `https://photon.komoot.io` | [Photon](https://github.com/komoot/photon) server for nearby places. |
+| `EXPENSY_TILES_URL` | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Map tiles for the mini maps, with `{z}`, `{x}` and `{y}`. Loaded by the browser, not the server. |
 | `EXPENSY_BACKUP` | `7` in the compose file | Daily backup of everything at midnight to `/data/backups`, keeping the last N days. `0` turns it off. See below. |
 | `EXPENSY_TRUSTED_PROXIES` | private networks | Reverse proxies allowed to set `X-Forwarded-*` headers. |
 | `TZ` | `Europe/Warsaw` | Time zone. |

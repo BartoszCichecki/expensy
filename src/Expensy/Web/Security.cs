@@ -17,25 +17,30 @@ public static class Security
     /// <summary>The only changes allowed while the admin views as another user.</summary>
     private static readonly string[] ViewAsAllowedPaths = ["/api/view-as/stop", "/api/logout"];
 
-    private const string ContentSecurityPolicy =
+    private static string ContentSecurityPolicy(string tilesOrigin) =>
         "default-src 'self'; " +
         "script-src 'self'; " +                      // only our own scripts — no inline JS
         "style-src 'self' 'unsafe-inline'; " +       // inline style attributes are used for category colours
-        "img-src 'self' blob: data: https://tile.openstreetmap.org; " + // photos, previews, map tiles
+        $"img-src 'self' blob: data: {tilesOrigin}; " +
         "connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
         "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     /// <summary>Security headers on every response (no framing, no MIME sniffing, strict CSP).</summary>
-    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app) => app.Use(async (ctx, next) =>
+    public static IApplicationBuilder UseSecurityHeaders(this IApplicationBuilder app, string tilesUrl)
     {
-        var headers = ctx.Response.Headers;
-        headers.XContentTypeOptions = "nosniff";
-        headers.XFrameOptions = "DENY";
-        headers["Referrer-Policy"] = "same-origin";
-        headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=(), payment=()";
-        headers.ContentSecurityPolicy = ContentSecurityPolicy;
-        await next();
-    });
+        var tiles = new Uri(tilesUrl.Replace("{z}", "0").Replace("{x}", "0").Replace("{y}", "0"));
+        var policy = ContentSecurityPolicy(tiles.GetLeftPart(UriPartial.Authority));
+        return app.Use(async (ctx, next) =>
+        {
+            var headers = ctx.Response.Headers;
+            headers.XContentTypeOptions = "nosniff";
+            headers.XFrameOptions = "DENY";
+            headers["Referrer-Policy"] = "same-origin";
+            headers["Permissions-Policy"] = "geolocation=(self), camera=(), microphone=(), payment=()";
+            headers.ContentSecurityPolicy = policy;
+            await next();
+        });
+    }
 
     /// <summary>
     /// Guards /api:
