@@ -1,4 +1,4 @@
-// Read-only preview of an expense, with explicit Edit and Delete buttons.
+// Read-only preview of an expense, with explicit Edit and Delete buttons (not for archived expenses).
 // Tapping an expense in a list opens this; Edit switches to the form.
 import { api } from './api.js';
 import { t } from './i18n.js';
@@ -16,6 +16,7 @@ export function openExpense(expense, onChange) {
   const e = expense;
   const categories = categoriesOf(e);
   const hasLocation = e.latitude != null;
+  const archived = e.settlementId != null; // read-only: it changes only with its settlement (restore or delete)
 
   openSheet(t('form.viewTitle'), html`
     <div class="preview-amount num">${money(e.amountCents)}</div>
@@ -37,15 +38,18 @@ export function openExpense(expense, onChange) {
       ${e.photoUrl && html`
         <div class="photo-preview"><img src="${e.photoUrl}" alt="${t('form.photo')}" data-photo></div>`}
     </div>
-    <div class="form-actions">
-      <button type="button" class="btn danger" data-delete>${icons.trash} ${t('common.delete')}</button>
-      <button type="button" class="btn primary" data-edit>${icons.edit} ${t('common.edit')}</button>
-    </div>`, (el) => {
+    ${archived
+      ? html`<p class="muted small archived-note">${t('form.archivedNote')}</p>`
+      : html`
+        <div class="form-actions">
+          <button type="button" class="btn danger" data-delete>${icons.trash} ${t('common.delete')}</button>
+          <button type="button" class="btn primary" data-edit>${icons.edit} ${t('common.edit')}</button>
+        </div>`}`, (el) => {
     bindMapLinks(el.querySelector('.sheet-inner'));
     fitText([el.querySelector('.preview-amount')]); // a big sum gets a smaller font on narrow phones
     el.querySelector('[data-photo]')?.addEventListener('click', (ev) => showPhoto(ev.target.src));
-    el.querySelector('[data-edit]').onclick = () => openExpenseForm(e, onChange);
-    el.querySelector('[data-delete]').onclick = () => deleteExpense(e, onChange);
+    el.querySelector('[data-edit]')?.addEventListener('click', () => openExpenseForm(e, onChange));
+    el.querySelector('[data-delete]')?.addEventListener('click', () => deleteExpense(e, onChange));
 
     // An older expense without a place name (saved before the lookup finished, or before geocoding was on).
     if (hasLocation && !e.place && state.settings.geocoding && !state.viewedBy) fillInPlace(el, e, onChange);

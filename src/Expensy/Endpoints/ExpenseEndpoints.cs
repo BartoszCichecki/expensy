@@ -71,7 +71,8 @@ public static class ExpenseEndpoints
             if (Validate(input, db) is { } error) return error;
 
             using var c = db.Open();
-            if (Get(c, id, ctx) is null) return Results.NotFound();
+            if (Get(c, id, ctx) is not { } expense) return Results.NotFound();
+            if (expense.SettlementId is not null) return Archived();
             using var tx = c.BeginTransaction();
             c.Execute(
                 """
@@ -92,6 +93,7 @@ public static class ExpenseEndpoints
         {
             using var c = db.Open();
             if (Get(c, id, ctx) is not { } expense) return Results.NotFound();
+            if (expense.SettlementId is not null) return Archived();
             c.Execute("DELETE FROM expenses WHERE id = @id", new { id }); // its category links go with it (ON DELETE CASCADE)
             photos.Delete(expense.Photo);
             return Results.NoContent();
@@ -112,6 +114,7 @@ public static class ExpenseEndpoints
         {
             using var c = db.Open();
             if (Get(c, id, ctx) is not { } expense) return Results.NotFound();
+            if (expense.SettlementId is not null) return Archived();
 
             var name = await photos.SaveAsync(photo, ct);
             if (name is null)
@@ -128,6 +131,7 @@ public static class ExpenseEndpoints
         {
             using var c = db.Open();
             if (Get(c, id, ctx) is not { } expense) return Results.NotFound();
+            if (expense.SettlementId is not null) return Archived();
             c.Execute("UPDATE expenses SET photo = NULL WHERE id = @id", new { id });
             photos.Delete(expense.Photo);
             return Results.Ok(Get(c, id, ctx));
@@ -154,6 +158,13 @@ public static class ExpenseEndpoints
         app.MapGet("/api/geocode", async (double lat, double lon, string? lang, Geocoder geocoder, CancellationToken ct) =>
             Results.Ok(new { place = await geocoder.ReverseAsync(lat, lon, lang, ct) }));
     }
+
+    /// <summary>
+    /// Expenses in the archive (settled) are read-only: they can't be edited or deleted one by one, only together
+    /// with their settlement (restore it to the current list, or delete it).
+    /// </summary>
+    private static IResult Archived() =>
+        ApiErrors.Forbidden("expense_archived", "Archived expenses can't be changed. Restore the settlement to edit them.");
 
     /// <summary>The expense if it belongs to the logged-in user, otherwise null.</summary>
     private static Expense? Get(IDbConnection c, long id, HttpContext ctx) =>

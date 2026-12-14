@@ -87,6 +87,7 @@ const en = {
     rate: '1 {from} = {rate} {to} ({date})',
     rateUnavailable: 'No exchange rate right now — enter the amount in {currency}.',
     deleteTitle: 'Delete expense?', deleteMessage: 'This cannot be undone.', deleted: 'Expense deleted',
+    archivedNote: 'Archived — restore the settlement to edit this expense.',
   },
   location: {
     pending: 'Getting location…', skip: 'Skip', map: 'Map', remove: 'Remove', removeLabel: 'Remove location',
@@ -194,6 +195,7 @@ const en = {
     view_as_read_only: 'You’re viewing as another user — nothing can be changed.',
     view_as_admin: 'You can only view the app as a regular user.',
     cannot_delete_admin: 'The admin account can’t be deleted.',
+    expense_archived: 'Archived expenses can’t be changed. Restore the settlement to edit them.',
     user_not_deactivated: 'Deactivate the account before deleting it.',
     category_icon_invalid: 'The icon should be a single emoji.',
     category_color_invalid: 'Invalid colour.',
@@ -296,6 +298,7 @@ const pl = {
     rate: '1 {from} = {rate} {to} ({date})',
     rateUnavailable: 'Brak kursu wymiany — wpisz kwotę w {currency}.',
     deleteTitle: 'Usunąć wydatek?', deleteMessage: 'Tej operacji nie można cofnąć.', deleted: 'Usunięto wydatek',
+    archivedNote: 'W archiwum — przywróć rozliczenie, żeby edytować ten wydatek.',
   },
   location: {
     pending: 'Ustalam lokalizację…', skip: 'Pomiń', map: 'Mapa', remove: 'Usuń', removeLabel: 'Usuń lokalizację',
@@ -402,6 +405,7 @@ const pl = {
     view_as_read_only: 'Oglądasz jako inny użytkownik — niczego nie można zmienić.',
     view_as_admin: 'Podgląd działa tylko dla zwykłych użytkowników.',
     cannot_delete_admin: 'Konta admina nie można usunąć.',
+    expense_archived: 'Wydatków z archiwum nie można zmieniać. Przywróć rozliczenie, żeby je edytować.',
     user_not_deactivated: 'Najpierw dezaktywuj konto, potem je usuń.',
     category_icon_invalid: 'Ikona powinna być pojedynczym emoji.',
     category_color_invalid: 'Nieprawidłowy kolor.',
