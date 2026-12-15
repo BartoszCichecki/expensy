@@ -23,15 +23,21 @@ export function bindPlaceSuggestions(note, list) {
       </button>`)}`.s;
   };
 
-  note.addEventListener('focus', render);
+  let pressing = false;
+  const release = () => { pressing = false; render(); };
+
+  note.addEventListener('focus', () => { pressing = false; render(); });
   note.addEventListener('input', render);
-  note.addEventListener('blur', () => { list.hidden = true; });
-  list.addEventListener('pointerdown', (e) => e.preventDefault()); // keep the focus (and the keyboard) in the note
+  note.addEventListener('blur', () => { if (!pressing) list.hidden = true; });
+  list.addEventListener('pointerdown', (e) => { pressing = true; e.preventDefault(); });
+  list.addEventListener('pointercancel', release);
   list.addEventListener('click', (e) => {
     const option = e.target.closest('[data-name]');
-    if (!option) return;
-    note.value = option.dataset.name;
-    note.dispatchEvent(new Event('input'));
+    if (option) {
+      note.value = option.dataset.name;
+      note.dispatchEvent(new Event('input'));
+    }
+    release();
   });
 
   return (newPlaces) => { places = newPlaces; render(); };
