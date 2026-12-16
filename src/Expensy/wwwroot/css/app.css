@@ -381,12 +381,7 @@ select.input:focus { outline: none; } /* no highlight: Chromium treats a click o
 .amount-field input::placeholder { color: var(--muted); opacity: 1; }
 .amount-field input[readonly] { cursor: default; caret-color: transparent; } /* keypad mode */
 .amount-field .cur { flex: none; font-size: 30px; color: var(--muted); font-weight: 600; }
-.amount-field .cur select {
-  appearance: none; -webkit-appearance: none; cursor: pointer;
-  border: 0; background: transparent; padding: 0; font: inherit; color: inherit;
-  text-align: right; text-align-last: right;
-}
-.amount-field .cur select:focus { outline: none; }
+.amount-field .cur select { font: inherit; color: inherit; cursor: pointer; }
 .conversion { text-align: center; color: var(--muted); font-size: 14px; margin: -8px 0 14px; }
 
 /* Category picker */
