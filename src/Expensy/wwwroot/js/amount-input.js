@@ -96,7 +96,7 @@ export function bindKeypad(sheet, input) {
   }, { signal: off.signal });
 
   sheet.addEventListener('focusin', (e) => {
-    if (isOtherField(e.target)) pad.classList.add('away');
+    pad.classList.toggle('away', isOtherField(e.target));
   }, { signal: off.signal });
   sheet.addEventListener('focusout', () => setTimeout(() => {
     const focused = document.activeElement;

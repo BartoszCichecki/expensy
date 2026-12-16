@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 import { html } from './html.js';
 import { icons } from './icons.js';
 import { state, activeCategories, defaultCategory, categoryName } from './state.js';
-import { parseAmount, centsToInput, currencySymbol, toLocalInput, money, shortDate, formatRate } from './format.js';
+import { parseAmount, centsToInput, toLocalInput, money, shortDate, formatRate } from './format.js';
 import { openSheet, closeSheet, submitForm, toast, showPhoto } from './ui.js';
 import { usesKeypad, keypadHtml, bindKeypad, restrictAmountInput } from './amount-input.js';
 import { getLocation, coordinatesText } from './location.js';
@@ -39,10 +39,9 @@ export function openExpenseForm(expense, onChange) {
       <!-- Everything above the keypad; on a full-screen phone form this part scrolls if it doesn't fit -->
       <div class="form-scroll">
         <div class="amount-field">
-          <span class="spacer"></span>
           <input name="amount" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="${t('form.amount')}"
                  value="${isNew ? '' : centsToInput(expense.amountCents)}">
-          <span class="cur" data-currency>${currencySymbol()}</span>
+          <span class="cur" data-currency>${state.settings.currency}</span>
         </div>
         <div class="conversion" data-conversion hidden></div>
 
@@ -106,7 +105,7 @@ export function openExpenseForm(expense, onChange) {
   note.addEventListener('input', growNote);
   growNote();
 
-  const setPlaces = bindPlaceSuggestions(note, $('[data-place-options]'));
+  const setPlaces = bindPlaceSuggestions(note, $('[data-place-options]'), () => amountInput.focus());
   let placesFor = null;
   const loadPlaces = async () => {
     const l = form.location;
@@ -249,7 +248,7 @@ export function openExpenseForm(expense, onChange) {
     if (!label || codes.length < 2) return;
     label.innerHTML = html`
       <select name="currency" aria-label="${t('form.currency')}">
-        ${codes.map((code) => html`<option value="${code}">${code === base ? currencySymbol() : code}</option>`)}
+        ${codes.map((code) => html`<option value="${code}">${code}</option>`)}
       </select>`.s;
     $('[name=currency]').onchange = (e) => { currency = e.target.value; renderConversion(); };
   });

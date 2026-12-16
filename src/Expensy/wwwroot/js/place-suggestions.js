@@ -2,7 +2,7 @@ import { html } from './html.js';
 
 const MAX_SHOWN = 5;
 
-export function bindPlaceSuggestions(note, list) {
+export function bindPlaceSuggestions(note, list, onPick) {
   let places = [];
 
   const render = () => {
@@ -38,6 +38,7 @@ export function bindPlaceSuggestions(note, list) {
       note.dispatchEvent(new Event('input'));
     }
     release();
+    if (option) onPick?.();
   });
 
   return (newPlaces) => { places = newPlaces; render(); };

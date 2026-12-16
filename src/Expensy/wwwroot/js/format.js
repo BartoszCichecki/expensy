@@ -12,10 +12,6 @@ const moneyFormat = () => new Intl.NumberFormat(locale, { style: 'currency', cur
 /** 1250 → "12,50 zł" / "PLN 12.50". */
 export const money = (cents) => moneyFormat().format(cents / 100);
 
-/** "zł", "€", "PLN"... — shown next to the amount field. */
-export const currencySymbol = () =>
-  moneyFormat().formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency;
-
 /** Decimal separator of the app language: "," in Polish, "." in English. */
 export const decimalSeparator =
   new Intl.NumberFormat(locale).formatToParts(1.5).find((p) => p.type === 'decimal')?.value ?? '.';
