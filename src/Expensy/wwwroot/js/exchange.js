@@ -2,21 +2,40 @@
 // the amount is converted to the app's currency before saving. Nothing about the original currency is stored.
 import { api } from './api.js';
 import { state } from './state.js';
+import { loadPref, savePref } from './storage.js';
+
+const HIDDEN_PREF = 'hiddenCurrencies';
+
+/** Currencies hidden from the expense form's picker (per device, set in Settings → Currencies). */
+export function getHiddenCurrencies() {
+  return loadPref(HIDDEN_PREF, '').split(',').filter(Boolean);
+}
+
+export function setHiddenCurrencies(codes) {
+  savePref(HIDDEN_PREF, codes.length ? codes.join(',') : null);
+}
 
 let convertible; // Promise<string[]>, loaded once
 
 /**
- * Currencies an expense can be entered in: the app's currencies that have exchange rates, app currency first.
+ * Currencies the picker can offer: the app's currencies that have exchange rates, app currency first.
  * Empty when the app's own currency has no rates or the rate service can't be reached — then there's nothing to pick.
+ * Settings → Currencies lists these, so the user can hide some of them.
  */
-export function selectableCurrencies() {
+export function convertibleCurrencies() {
   convertible ??= api.exchangeCurrencies().catch(() => []);
   return convertible.then((withRates) => {
     const base = state.settings.currency;
     if (!withRates.includes(base)) return [];
-    const others = state.settings.currencies.filter((c) => c !== base && withRates.includes(c));
-    return [base, ...others];
+    return [base, ...state.settings.currencies.filter((c) => c !== base && withRates.includes(c))];
   });
+}
+
+/** Currencies an expense can be entered in: the convertible ones minus those hidden in Settings (never the app's own). */
+export async function selectableCurrencies() {
+  const hidden = getHiddenCurrencies();
+  const [base, ...others] = await convertibleCurrencies();
+  return base ? [base, ...others.filter((c) => !hidden.includes(c))] : [];
 }
 
 const rates = new Map(); // "EUR:PLN:2026-11-20" → Promise<{ rate, date }>
