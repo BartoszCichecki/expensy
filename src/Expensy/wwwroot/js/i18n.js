@@ -101,7 +101,7 @@ const en = {
     language: 'Language', languageAuto: 'Automatic',
     currency: 'Currency', currencySaved: 'Currency: {currency}',
     pickerCurrencies: 'Currencies',
-    pickerCurrenciesHint: 'Unticked currencies don’t appear in the expense form’s currency picker (on this device). The app’s currency is always there.',
+    pickerCurrenciesHint: 'Unticked currencies don’t appear in the expense form’s currency picker. The app’s currency is always there.',
     categories: 'Categories', addCategory: '+ Add category', archived: 'Archived ({n})',
     moveUp: 'Move up', moveDown: 'Move down',
     exportAll: 'Export everything to CSV',
@@ -211,6 +211,8 @@ const en = {
     settle_empty: 'The list is empty — nothing to settle.',
     settlement_name_invalid: 'Name must be 1–100 characters.',
     currency_invalid: 'Unsupported currency.',
+    language_invalid: 'Unsupported language.',
+    maps_app_invalid: 'Unsupported maps app.',
     login_invalid: 'Wrong username or password.',
     setup_done: 'The admin account already exists. Log in instead.',
     username_invalid: 'Username: 1–32 letters, digits, “.”, “_” or “-”.',
@@ -321,7 +323,7 @@ const pl = {
     language: 'Język', languageAuto: 'Automatyczny',
     currency: 'Waluta', currencySaved: 'Waluta: {currency}',
     pickerCurrencies: 'Waluty',
-    pickerCurrenciesHint: 'Odznaczone waluty nie pojawiają się w wyborze waluty w formularzu wydatku (na tym urządzeniu). Waluta aplikacji jest zawsze dostępna.',
+    pickerCurrenciesHint: 'Odznaczone waluty nie pojawiają się w wyborze waluty w formularzu wydatku. Waluta aplikacji jest zawsze dostępna.',
     categories: 'Kategorie', addCategory: '+ Dodaj kategorię', archived: 'Zarchiwizowane ({n})',
     moveUp: 'W górę', moveDown: 'W dół',
     exportAll: 'Eksportuj wszystko do CSV',
@@ -430,6 +432,8 @@ const pl = {
     settle_empty: 'Lista jest pusta — nie ma czego rozliczać.',
     settlement_name_invalid: 'Nazwa musi mieć od 1 do 100 znaków.',
     currency_invalid: 'Nieobsługiwana waluta.',
+    language_invalid: 'Nieobsługiwany język.',
+    maps_app_invalid: 'Nieobsługiwana aplikacja map.',
     login_invalid: 'Nieprawidłowa nazwa użytkownika lub hasło.',
     setup_done: 'Konto administratora już istnieje. Zaloguj się.',
     username_invalid: 'Nazwa użytkownika: 1–32 litery, cyfry, „.”, „_” lub „-”.',
@@ -452,7 +456,7 @@ export const LANGUAGES = {
 const LANGUAGE_PREF = 'expensy.language';
 
 /**
- * A language code, or 'auto' for the device's language — the user's choice on this device; English until they pick.
+ * A language code, or 'auto' for the device's language; English until they pick.
  * Changing it needs a reload.
  */
 export const getLanguagePreference = () => loadPref(LANGUAGE_PREF, 'en');

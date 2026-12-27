@@ -10,6 +10,7 @@ export const state = {
   users: [],        // all accounts — loaded only for the admin (Settings → Users)
   settings: { currency: 'EUR', currencies: [], geocoding: false, tilesUrl: null },
   categories: [],   // shared by everyone, including archived ones
+  preferences: { language: null, mapsApp: null, hiddenCurrencies: [] },
 };
 
 export async function loadSettings() {

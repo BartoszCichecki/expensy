@@ -2,25 +2,16 @@
 // the amount is converted to the app's currency before saving. Nothing about the original currency is stored.
 import { api } from './api.js';
 import { state } from './state.js';
-import { loadPref, savePref } from './storage.js';
+import { savePreferences } from './preferences.js';
 
-const HIDDEN_PREF = 'hiddenCurrencies';
-
-/** Currencies hidden from the expense form's picker (per device, set in Settings → Currencies). */
-export function getHiddenCurrencies() {
-  return loadPref(HIDDEN_PREF, '').split(',').filter(Boolean);
-}
-
-export function setHiddenCurrencies(codes) {
-  savePref(HIDDEN_PREF, codes.length ? codes.join(',') : null);
-}
+export const getHiddenCurrencies = () => state.preferences.hiddenCurrencies;
+export const setHiddenCurrencies = (codes) => savePreferences({ hiddenCurrencies: codes });
 
 let convertible; // Promise<string[]>, loaded once
 
 /**
- * Currencies the picker can offer: the app's currencies that have exchange rates, app currency first.
+ * Currencies an expense can be entered in: the app's currencies that have exchange rates, app currency first.
  * Empty when the app's own currency has no rates or the rate service can't be reached — then there's nothing to pick.
- * Settings → Currencies lists these, so the user can hide some of them.
  */
 export function convertibleCurrencies() {
   convertible ??= api.exchangeCurrencies().catch(() => []);
@@ -31,7 +22,6 @@ export function convertibleCurrencies() {
   });
 }
 
-/** Currencies an expense can be entered in: the convertible ones minus those hidden in Settings (never the app's own). */
 export async function selectableCurrencies() {
   const hidden = getHiddenCurrencies();
   const [base, ...others] = await convertibleCurrencies();

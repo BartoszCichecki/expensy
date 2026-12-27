@@ -7,6 +7,7 @@ import { t, translateDocument } from './i18n.js';
 import { html } from './html.js';
 import { icons } from './icons.js';
 import { state, loadSettings, loadCategories, displayName } from './state.js';
+import { loadPreferences } from './preferences.js';
 import { closeSheet, toastError } from './ui.js';
 import { clearPhotoCache } from './photos.js';
 import { openExpenseForm } from './expense-form.js';
@@ -98,7 +99,8 @@ async function start(user, viewedBy = null) {
   state.viewedBy = viewedBy;
   showViewAsBanner();
   try {
-    await Promise.all([loadSettings(), loadCategories()]);
+    const [, , ready] = await Promise.all([loadSettings(), loadCategories(), loadPreferences()]);
+    if (!ready) return;
   } catch (err) {
     if (err.status !== 401) toastError(err);
     return;

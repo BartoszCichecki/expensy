@@ -133,6 +133,15 @@ public sealed class Database
             PRIMARY KEY (owner_id, viewer_id)
         );
         """,
+
+        """
+        CREATE TABLE user_settings (
+            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            key     TEXT    NOT NULL,
+            value   TEXT    NOT NULL,
+            PRIMARY KEY (user_id, key)
+        );
+        """,
     ];
 
     public void Migrate()

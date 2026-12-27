@@ -7,19 +7,17 @@
 import { t } from './i18n.js';
 import { html, raw } from './html.js';
 import { icons } from './icons.js';
-import { loadPref, savePref } from './storage.js';
-import { showDialog, closeDialog } from './ui.js';
+import { showDialog, closeDialog, toastError } from './ui.js';
 import { state } from './state.js';
-
-const MAPS_PREF = 'expensy.mapsApp'; // 'apple' | 'google' | absent = ask every time
+import { savePreferences } from './preferences.js';
 
 export const isApplePlatform = () =>
   /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) &&
   !/Android/.test(navigator.userAgent); // (iPads report "Macintosh" too)
 const isAndroid = () => /Android/.test(navigator.userAgent);
 
-export const getMapsPreference = () => loadPref(MAPS_PREF, 'ask');
-export const setMapsPreference = (value) => savePref(MAPS_PREF, value === 'ask' ? null : value);
+export const getMapsPreference = () => state.preferences.mapsApp ?? 'ask';
+export const setMapsPreference = (value) => savePreferences({ mapsApp: value });
 
 const urls = {
   // Universal links: open the app when installed, the website otherwise.
@@ -59,7 +57,7 @@ function askWhichApp(lat, lon, label) {
   d.onclick = (e) => {
     const app = e.target.closest('[data-app]')?.dataset.app;
     if (app) {
-      if (d.querySelector('[name=remember]').checked) setMapsPreference(app);
+      if (d.querySelector('[name=remember]').checked) setMapsPreference(app).catch(toastError);
       open(urls[app](lat, lon, label));
       closeDialog(d);
     } else if (e.target === d || e.target.closest('[data-close]')) {

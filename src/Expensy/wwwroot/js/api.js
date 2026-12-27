@@ -82,6 +82,8 @@ export const api = {
   changePassword: (currentPassword, newPassword) => put('/api/me/password', { currentPassword, newPassword }),
   setDisplayName: (displayName) => put('/api/me/display-name', { displayName }),
   logoutOthers: () => post('/api/me/logout-others'),
+  preferences: () => get('/api/me/preferences'),
+  savePreferences: (changes) => put('/api/me/preferences', changes),
 
   // ----- users (admin) -----
   users: () => get('/api/users'),

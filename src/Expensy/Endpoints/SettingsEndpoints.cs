@@ -8,7 +8,7 @@ namespace Expensy.Endpoints;
 public static class SettingsEndpoints
 {
     /// <summary>Euro, the other European currencies, plus US dollar, Chinese yuan and Japanese yen.</summary>
-    private static readonly HashSet<string> Currencies =
+    internal static readonly HashSet<string> Currencies =
     [
         "EUR", "PLN", "GBP", "CHF", "DKK", "SEK", "NOK", "ISK", "CZK", "HUF", "RON", "BGN",
         "RSD", "UAH", "MDL", "ALL", "MKD", "BAM", "GEL", "TRY",

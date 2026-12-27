@@ -116,3 +116,5 @@ public sealed class SharingPerson
 }
 
 public sealed record SettingsInput(string Currency);
+
+public sealed record PreferencesInput(string? Language, string? MapsApp, string[]? HiddenCurrencies);

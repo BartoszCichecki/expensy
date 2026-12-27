@@ -98,6 +98,7 @@ app.MapExpenseEndpoints();
 app.MapSettlementEndpoints();
 app.MapCategoryEndpoints();
 app.MapSettingsEndpoints();
+app.MapPreferencesEndpoints();
 app.MapExchangeEndpoints();
 app.MapExportEndpoints();
 app.MapGet("/healthz", () => "ok");

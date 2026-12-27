@@ -15,7 +15,7 @@ public static class Security
     private static readonly string[] PublicApiPaths = ["/api/session", "/api/login", "/api/setup"];
 
     /// <summary>The only changes allowed while the admin views as another user.</summary>
-    private static readonly string[] ViewAsAllowedPaths = ["/api/view-as/stop", "/api/logout"];
+    private static readonly string[] ViewAsAllowedPaths = ["/api/view-as/stop", "/api/logout", "/api/me/preferences"];
 
     private static string ContentSecurityPolicy(string tilesOrigin) =>
         "default-src 'self'; " +

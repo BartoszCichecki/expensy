@@ -2,13 +2,14 @@
 // own screen at #/settings/<section>. The bigger sections live in account.js, categories.js and users.js.
 // Categories and the currency are shared by everyone, so only the admin can change them.
 import { api } from '../api.js';
-import { t, tc, lang, LANGUAGES, getLanguagePreference, setLanguagePreference } from '../i18n.js';
+import { t, tc, lang, LANGUAGES, getLanguagePreference } from '../i18n.js';
 import { html, attr } from '../html.js';
 import { icons } from '../icons.js';
 import { state, displayName, activeCategories, loadCategories, loadSettings, loadUsers } from '../state.js';
 import { toast, toastError, fitSelectToValue } from '../ui.js';
 import { isApplePlatform, getMapsPreference, setMapsPreference } from '../maps.js';
 import { convertibleCurrencies, getHiddenCurrencies, setHiddenCurrencies } from '../exchange.js';
+import { savePreferences } from '../preferences.js';
 import { accountSection, onAccountClick, initial } from './account.js';
 import { categoriesSection, onCategoriesClick } from './categories.js';
 import { usersSection, onUsersClick } from './users.js';
@@ -31,7 +32,7 @@ const sections = () => [
 
 const isAdmin = () => state.user.isAdmin && !state.viewedBy;
 
-let pickable = []; // currencies the expense form's picker can offer (see exchange.js); none → no Currencies section
+let pickable = [];
 
 export async function renderSettings(view, sectionId) {
   await Promise.all([loadCategories(), isAdmin() && loadUsers(), sectionId === 'sharing' && loadSharing(),
@@ -87,15 +88,6 @@ function advancedSection() {
     </section>`;
 }
 
-function bindCurrencies(view) {
-  const boxes = [...view.querySelectorAll('[data-picker-currency]')];
-  boxes.forEach((box) => box.addEventListener('change', () => {
-    setHiddenCurrencies(boxes.filter((b) => !b.checked && !b.disabled).map((b) => b.dataset.pickerCurrency));
-  }));
-}
-
-// ---------- Preferences: language (per device), maps app (per device, Apple only), currency (shared) ----------
-
 function preferencesHint() {
   const language = getLanguagePreference();
   return [language === 'auto' ? t('settings.languageAuto') : LANGUAGES[language]?.name, state.settings.currency]
@@ -125,42 +117,25 @@ function preferencesSection() {
     </section>`;
 }
 
-// ---------- Currencies: which ones the expense form offers (per device); the app's own currency is always there ----------
-
-const visibleCurrencyCount = () => {
-  const hidden = getHiddenCurrencies();
-  return pickable.filter((c) => c === state.settings.currency || !hidden.includes(c)).length;
-};
-
-/** Full name in the app's language, e.g. "Danish krone" / "korona duńska"; the code if the browser doesn't know it. */
-function currencyName(code) {
-  try { return new Intl.DisplayNames([lang], { type: 'currency' }).of(code); } catch { return code; }
-}
-
-function currenciesSection() {
-  const base = state.settings.currency;
-  const hidden = getHiddenCurrencies();
-  return html`
-    <section class="card">
-      ${pickable.map((code) => html`
-        <label class="toggle-row currency-row">
-          <span class="name">${code}<br><span class="muted small">${currencyName(code)}</span></span>
-          <input type="checkbox" data-picker-currency="${code}"
-            ${attr('checked', code === base || !hidden.includes(code))} ${attr('disabled', code === base)}>
-        </label>`)}
-      <p class="muted small section-note">${t('settings.pickerCurrenciesHint')}</p>
-    </section>`;
-}
-
 function bindPreferences(view) {
   view.querySelectorAll('select').forEach(fitSelectToValue);
 
-  view.querySelector('[name=language]').onchange = (e) => {
-    setLanguagePreference(e.target.value);
-    location.reload(); // every text is rendered in the language chosen at startup
+  view.querySelector('[name=language]').onchange = async (e) => {
+    try {
+      await savePreferences({ language: e.target.value });
+      location.reload(); // every text is rendered in the language chosen at startup
+    } catch (err) {
+      e.target.value = getLanguagePreference();
+      toastError(err);
+    }
   };
 
-  view.querySelector('[name=mapsApp]')?.addEventListener('change', (e) => setMapsPreference(e.target.value));
+  view.querySelector('[name=mapsApp]')?.addEventListener('change', async (e) => {
+    try { await setMapsPreference(e.target.value); } catch (err) {
+      e.target.value = getMapsPreference();
+      toastError(err);
+    }
+  });
 
   const currency = view.querySelector('[name=currency]'); // admin only
   if (currency) currency.onchange = async (e) => {
@@ -170,4 +145,38 @@ function bindPreferences(view) {
       toast(t('settings.currencySaved', { currency: e.target.value }));
     } catch (err) { toastError(err); }
   };
+}
+
+const visibleCurrencyCount = () => {
+  const hidden = getHiddenCurrencies();
+  return pickable.filter((c) => c === state.settings.currency || !hidden.includes(c)).length;
+};
+
+const currencyNames = new Intl.DisplayNames([lang], { type: 'currency' });
+
+function currenciesSection() {
+  const base = state.settings.currency;
+  const hidden = getHiddenCurrencies();
+  return html`
+    <section class="card">
+      ${pickable.map((code) => html`
+        <label class="toggle-row currency-row">
+          <span class="name">${code}<br><span class="muted small">${currencyNames.of(code)}</span></span>
+          <input type="checkbox" data-picker-currency="${code}"
+            ${attr('checked', code === base || !hidden.includes(code))} ${attr('disabled', code === base)}>
+        </label>`)}
+      <p class="muted small section-note">${t('settings.pickerCurrenciesHint')}</p>
+    </section>`;
+}
+
+function bindCurrencies(view) {
+  const boxes = [...view.querySelectorAll('[data-picker-currency]')];
+  boxes.forEach((box) => box.addEventListener('change', async () => {
+    try {
+      await setHiddenCurrencies(boxes.filter((b) => !b.checked && !b.disabled).map((b) => b.dataset.pickerCurrency));
+    } catch (err) {
+      box.checked = !box.checked;
+      toastError(err);
+    }
+  }));
 }

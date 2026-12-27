@@ -24,3 +24,20 @@ public static class Settings
     public static void RemoveSetting(this IDbConnection c, string key) =>
         c.Execute("DELETE FROM settings WHERE key = @key", new { key });
 }
+
+public static class UserSettings
+{
+    public const string Language = "language";
+    public const string MapsApp = "maps_app";
+    public const string HiddenCurrencies = "hidden_currencies";
+
+    public static Dictionary<string, string> GetUserSettings(this IDbConnection c, long userId) =>
+        c.Query<(string Key, string Value)>("SELECT key, value FROM user_settings WHERE user_id = @userId", new { userId })
+            .ToDictionary(r => r.Key, r => r.Value);
+
+    public static void SetUserSetting(this IDbConnection c, long userId, string key, string? value) =>
+        c.Execute(value is null
+            ? "DELETE FROM user_settings WHERE user_id = @userId AND key = @key"
+            : "INSERT OR REPLACE INTO user_settings (user_id, key, value) VALUES (@userId, @key, @value)",
+            new { userId, key, value });
+}
