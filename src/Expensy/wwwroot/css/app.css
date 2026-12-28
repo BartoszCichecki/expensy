@@ -486,6 +486,31 @@ select.input:focus { outline: none; } /* no highlight: Chromium treats a click o
   background: rgb(255 255 255 / .8); color: #333; border-top-left-radius: 6px;
 }
 
+.picker-map {
+  position: relative; height: min(52vh, 420px); overflow: hidden; border-radius: 12px; background: var(--surface-2);
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.picker-map:active { cursor: grabbing; }
+.picker-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.picker-tiles { position: absolute; inset: 0; }
+.picker-tiles img { position: absolute; left: 0; top: 0; width: 256px; height: 256px; max-width: none; }
+@media (prefers-color-scheme: dark) { .picker-tiles { filter: brightness(.8) contrast(1.1); } }
+.picker-map .pin { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -91.7%); color: var(--accent); pointer-events: none; line-height: 0; }
+.picker-map .pin svg { width: 40px; height: 40px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / .35)); }
+.picker-map .attribution {
+  position: absolute; right: 0; bottom: 0; padding: 1px 6px; font-size: 10px; line-height: 1.5; pointer-events: none;
+  background: rgb(255 255 255 / .8); color: #333; border-top-left-radius: 6px;
+}
+.picker-controls { position: absolute; right: 10px; top: 10px; display: grid; gap: 8px; }
+.picker-controls button {
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; display: grid; place-items: center;
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow); font-size: 22px; cursor: pointer;
+}
+.picker-controls button:disabled { opacity: .5; }
+.picker-controls svg { width: 22px; height: 22px; }
+.picker-address { margin: 12px 0 0; min-height: 2.8em; line-height: 1.4; text-align: center; font-weight: 600; overflow-wrap: anywhere; }
+.map-picker .form-actions { margin-top: 10px; }
+
 /* ========== Bottom sheet (all forms) and other dialogs ========== */
 .sheet {
   border: 0; padding: 0; margin: auto auto 0; width: 100%; max-width: 640px; max-height: 92vh; max-height: 92dvh;

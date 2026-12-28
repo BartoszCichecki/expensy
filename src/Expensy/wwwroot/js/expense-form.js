@@ -11,6 +11,7 @@ import { getLocation, coordinatesText } from './location.js';
 import { bindPlaceSuggestions } from './place-suggestions.js';
 import { shrinkImage, MAX_PHOTO_BYTES } from './photos.js';
 import { bindMapLinks } from './maps.js';
+import { pickLocation } from './map-picker.js';
 import { selectableCurrencies, rateToBase, convert } from './exchange.js';
 
 /**
@@ -139,15 +140,33 @@ export function openExpenseForm(expense, onChange) {
     const row = $('[data-location]');
     if (!row) return; // the sheet was closed meanwhile
     const l = form.location;
+    const pick = (label) => state.settings.geocoding && html`<button type="button" class="link-btn" data-loc="pick">${label}</button>`;
     const [text, actions] = {
-      pending: () => [t('location.pending'), html`<button type="button" class="link-btn" data-loc="off">${t('location.skip')}</button>`],
+      pending: () => [t('location.pending'), html`${pick(t('location.pick'))}<button type="button" class="link-btn" data-loc="off">${t('location.skip')}</button>`],
       ok: () => [l.place ?? coordinatesText(l.lat, l.lon, l.accuracy), html`
+        ${pick(t('location.change'))}
         <button type="button" class="link-btn" data-open-map data-lat="${l.lat}" data-lon="${l.lon}" data-label="${l.place ?? ''}">${t('location.map')}</button>
         <button type="button" class="link-btn danger" data-loc="off" aria-label="${t('location.removeLabel')}">${t('location.remove')}</button>`],
-      error: () => [l.message, html`<button type="button" class="link-btn" data-loc="retry">${t('location.retry')}</button>`],
-      off: () => [t('location.none'), html`<button type="button" class="link-btn" data-loc="retry">${t('location.add')}</button>`],
+      error: () => [l.message, html`${pick(t('location.pick'))}<button type="button" class="link-btn" data-loc="retry">${t('location.retry')}</button>`],
+      off: () => [t('location.none'), html`${pick(t('location.pick'))}<button type="button" class="link-btn" data-loc="retry">${t('location.add')}</button>`],
     }[l.status]();
     row.innerHTML = html`${icons.pin}<span class="grow ${l.status === 'ok' ? '' : 'muted'}">${text}</span>${actions}`.s;
+  };
+
+  const setLocation = async (position, run) => {
+    form.location = { status: 'ok', ...position };
+    renderLocation();
+    loadPlaces();
+    if (state.settings.geocoding && !position.place) {
+      // Nice to have: if the user saves before this arrives, the server fills the name in later.
+      const { place } = await api.geocode(position.lat, position.lon).catch(() => ({ place: null }));
+      if (run === locateRun && place) { form.location.place = place; renderLocation(); }
+    }
+  };
+
+  const pickOnMap = async () => {
+    const picked = await pickLocation(form.location.status === 'ok' ? form.location : null);
+    if (picked) setLocation({ ...picked, accuracy: null }, ++locateRun);
   };
 
   const locate = async () => {
@@ -157,14 +176,7 @@ export function openExpenseForm(expense, onChange) {
     try {
       const position = await getLocation();
       if (run !== locateRun) return;
-      form.location = { status: 'ok', ...position, place: null };
-      renderLocation();
-      loadPlaces();
-      if (state.settings.geocoding) {
-        // Nice to have: if the user saves before this arrives, the server fills the name in later.
-        const { place } = await api.geocode(position.lat, position.lon).catch(() => ({ place: null }));
-        if (run === locateRun && place) { form.location.place = place; renderLocation(); }
-      }
+      await setLocation({ ...position, place: null }, run);
     } catch (err) {
       if (run === locateRun) { form.location = { status: 'error', message: err.message }; renderLocation(); }
     }
@@ -174,6 +186,7 @@ export function openExpenseForm(expense, onChange) {
     const action = e.target.closest('[data-loc]')?.dataset.loc;
     if (action === 'off') { locateRun++; form.location = { status: 'off' }; renderLocation(); placesFor = null; setPlaces([]); }
     if (action === 'retry') locate();
+    if (action === 'pick') pickOnMap();
   };
 
   // ----- photo -----

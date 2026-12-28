@@ -31,19 +31,39 @@ public sealed class Geocoder(HttpClient http, IConfiguration config, IMemoryCach
 
         var language = lang is { Length: 2 } && lang.All(char.IsAsciiLetterLower) ? lang : "en";
         var url = string.Create(CultureInfo.InvariantCulture,
-            $"{NominatimUrl}/reverse?format=jsonv2&zoom=18&layer=address&addressdetails=1&accept-language={language}&lat={lat}&lon={lon}");
+            $"{NominatimUrl}/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language={language}&lat={lat}&lon={lon}");
+        Address? address = null;
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            using var doc = JsonDocument.Parse(await http.GetStringAsync(url, timeout.Token));
-            return Describe(doc.RootElement);
+            address = await FetchAddressAsync($"{url}&layer=address", timeout.Token);
+            if (address?.Street is null)
+            {
+                var nearest = await FetchAddressAsync(url, timeout.Token);
+                if (nearest?.Street is not null) address = nearest;
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             logger.LogWarning("Reverse geocoding failed: {Message}", ex.Message);
-            return null;
         }
+        return address?.ToString();
+    }
+
+    private sealed record Address(string? Street, string? City)
+    {
+        public override string? ToString()
+        {
+            var parts = new[] { Street, City }.Where(p => p is not null).Distinct().ToList();
+            return parts.Count > 0 ? string.Join(", ", parts) : null;
+        }
+    }
+
+    private async Task<Address?> FetchAddressAsync(string url, CancellationToken ct)
+    {
+        using var doc = JsonDocument.Parse(await http.GetStringAsync(url, ct));
+        return ParseAddress(doc.RootElement);
     }
 
     public sealed record NearbyPlace(string Name, int DistanceMeters);
@@ -134,7 +154,7 @@ public sealed class Geocoder(HttpClient http, IConfiguration config, IMemoryCach
         return 2 * earthRadius * Math.Asin(Math.Sqrt(a));
     }
 
-    private static string? Describe(JsonElement root)
+    private static Address? ParseAddress(JsonElement root)
     {
         if (!root.TryGetProperty("address", out var addr)) return null;
 
@@ -145,8 +165,6 @@ public sealed class Geocoder(HttpClient http, IConfiguration config, IMemoryCach
         var city = Text(addr, "city") ?? Text(addr, "town") ?? Text(addr, "village") ?? Text(addr, "municipality")
             ?? Text(addr, "hamlet") ?? Text(addr, "suburb");
 
-        var parts = new[] { street, city }.Where(p => p is not null).Distinct();
-        var result = string.Join(", ", parts);
-        return result.Length > 0 ? result : null;
+        return new Address(street, city);
     }
 }

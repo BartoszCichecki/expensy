@@ -71,12 +71,30 @@ function askWhichApp(lat, lon, label) {
 
 // ---------- Mini map ----------
 
-const TILE = 256;
+export const TILE = 256;
 const DEFAULT_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-const tileUrl = (z, x, y) => (state.settings.tilesUrl || DEFAULT_TILES)
+export const tileUrl = (z, x, y) => (state.settings.tilesUrl || DEFAULT_TILES)
   .replace('{z}', z).replace('{x}', x).replace('{y}', y);
 const ZOOM = 16;
+const MAX_LATITUDE = 85.0511;
+
+export function project(lat, lon, zoom) {
+  const n = 2 ** zoom;
+  const latRad = (Math.max(-MAX_LATITUDE, Math.min(MAX_LATITUDE, lat)) * Math.PI) / 180;
+  return {
+    x: ((lon + 180) / 360) * n,
+    y: ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n,
+  };
+}
+
+export function unproject(x, y, zoom) {
+  const n = 2 ** zoom;
+  return {
+    lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI,
+    lon: (x / n) * 360 - 180,
+  };
+}
 
 /**
  * A small static map centred on the point: a 3×3 grid of OpenStreetMap tiles with a pin, no library needed.
@@ -84,9 +102,7 @@ const ZOOM = 16;
  */
 export function miniMap(lat, lon, label) {
   const n = 2 ** ZOOM;
-  const x = ((lon + 180) / 360) * n;
-  const latRad = (lat * Math.PI) / 180;
-  const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  const { x, y } = project(lat, lon, ZOOM);
   const tileX = Math.floor(x), tileY = Math.floor(y);
   // Offset of the grid so that the point lands exactly in the middle of the box.
   const left = -(TILE + (x - tileX) * TILE), top = -(TILE + (y - tileY) * TILE);

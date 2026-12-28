@@ -95,6 +95,8 @@ const en = {
     retry: 'Retry', none: 'No location', add: 'Add',
     unsupported: 'Location not supported', denied: 'Location permission denied',
     needsHttps: 'Location requires HTTPS', failed: 'Couldn’t get location',
+    pick: 'On map', change: 'Change', pickTitle: 'Choose location', pickHint: 'Move the map or tap a spot',
+    confirm: 'Use this spot', zoomIn: 'Zoom in', zoomOut: 'Zoom out', here: 'My location',
   },
   settings: {
     title: 'Settings',
@@ -317,6 +319,8 @@ const pl = {
     retry: 'Ponów', none: 'Bez lokalizacji', add: 'Dodaj',
     unsupported: 'Lokalizacja nieobsługiwana', denied: 'Brak zgody na lokalizację',
     needsHttps: 'Lokalizacja wymaga HTTPS', failed: 'Nie udało się ustalić lokalizacji',
+    pick: 'Na mapie', change: 'Zmień', pickTitle: 'Wybierz lokalizację', pickHint: 'Przesuń mapę albo dotknij miejsca',
+    confirm: 'Wybierz', zoomIn: 'Przybliż', zoomOut: 'Oddal', here: 'Moja lokalizacja',
   },
   settings: {
     title: 'Ustawienia',
